@@ -372,163 +372,6 @@ def show_strategy_manager_page():
                 st.session_state.strategies[name] = info
             st.success(f"Added all {len(SAMPLE_STRATEGIES)} strategies!")
             st.rerun()
-"""
-        )
-        
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("🔍 Validate Code", use_container_width=True):
-                if strategy_code:
-                    try:
-                        validation_result = validate_strategy_code(strategy_code)
-                        if validation_result['valid']:
-                            st.success("✅ Code is valid!")
-                        else:
-                            st.error(f"❌ Validation failed: {validation_result['error']}")
-                    except Exception as e:
-                        st.error(f"❌ Validation error: {str(e)}")
-                else:
-                    st.error("Please enter strategy code first")
-        
-        with col2:
-            if st.button("💾 Save Strategy", use_container_width=True):
-                if strategy_name and strategy_code:
-                    try:
-                        validation_result = validate_strategy_code(strategy_code)
-                        if validation_result['valid']:
-                            strategy_info = {
-                                'description': strategy_description,
-                                'type': strategy_type,
-                                'code': strategy_code,
-                                'risk_level': risk_level,
-                                'timeframe_pref': timeframe_pref
-                            }
-                            st.session_state.strategies[strategy_name] = strategy_info
-                            st.success(f"✅ Strategy '{strategy_name}' saved successfully!")
-                            st.balloons()
-                        else:
-                            st.error(f"❌ Strategy validation failed: {validation_result['error']}")
-                    except Exception as e:
-                        st.error(f"❌ Error saving strategy: {str(e)}")
-                else:
-                    st.error("Please provide both strategy name and code")
-    
-    with tab3:
-        st.subheader("Upload Strategy File")
-        uploaded_file = st.file_uploader("Choose a Python file", type=['py'])
-        
-        if uploaded_file is not None:
-            file_content = uploaded_file.read().decode('utf-8')
-            st.code(file_content, language='python')
-            
-            strategy_name = st.text_input("Strategy Name for Upload")
-            strategy_description = st.text_area("Description for Upload")
-            
-            if st.button("Import Strategy"):
-                if strategy_name:
-                    try:
-                        validation_result = validate_strategy_code(file_content)
-                        if validation_result['valid']:
-                            strategy_info = {
-                                'description': strategy_description,
-                                'type': 'Uploaded',
-                                'code': file_content
-                            }
-                            st.session_state.strategies[strategy_name] = strategy_info
-                            st.success(f"✅ Strategy '{strategy_name}' imported successfully!")
-                        else:
-                            st.error(f"❌ Strategy validation failed: {validation_result['error']}")
-                    except Exception as e:
-                        st.error(f"❌ Error importing strategy: {str(e)}")
-                else:
-                    st.error("Please provide a strategy name")
-    
-    with tab4:
-        st.subheader("🎯 Visual Strategy Builder")
-        st.markdown("Create strategies using a visual interface - perfect for beginners!")
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            st.markdown("### 📊 Technical Indicators")
-            
-            # Moving Average settings
-            st.markdown("**Moving Averages:**")
-            use_ma = st.checkbox("Enable Moving Average Strategy")
-            if use_ma:
-                ma_short = st.number_input("Short MA Period", 5, 50, 10)
-                ma_long = st.number_input("Long MA Period", 20, 200, 30)
-                ma_type = st.selectbox("MA Type", ["Simple (SMA)", "Exponential (EMA)"])
-            
-            # RSI settings  
-            st.markdown("**RSI (Relative Strength Index):**")
-            use_rsi = st.checkbox("Enable RSI Strategy")
-            if use_rsi:
-                rsi_period = st.number_input("RSI Period", 5, 30, 14)
-                rsi_oversold = st.number_input("Oversold Level", 10, 40, 30)
-                rsi_overbought = st.number_input("Overbought Level", 60, 90, 70)
-        
-        with col2:
-            st.markdown("### ⚙️ Strategy Settings")
-            
-            strategy_name_builder = st.text_input("Strategy Name", value="My Visual Strategy")
-            
-            # Combination logic
-            if use_ma and use_rsi:
-                st.markdown("**Signal Combination:**")
-                signal_logic = st.radio(
-                    "How to combine signals?",
-                    ["Both signals must agree", "Either signal triggers", "Prioritize MA over RSI"]
-                )
-            
-            # Generate strategy button
-            if st.button("🔧 Generate Strategy Code", use_container_width=True):
-                if use_ma or use_rsi:
-                    generated_code = generate_visual_strategy_code(
-                        use_ma, 
-                        ma_short if use_ma else None, 
-                        ma_long if use_ma else None, 
-                        ma_type if use_ma else None,
-                        use_rsi, 
-                        rsi_period if use_rsi else None, 
-                        rsi_oversold if use_rsi else None, 
-                        rsi_overbought if use_rsi else None,
-                        signal_logic if (use_ma and use_rsi) else None
-                    )
-                    
-                    st.markdown("### Generated Strategy Code:")
-                    st.code(generated_code, language='python')
-                    
-                    if st.button("💾 Save Generated Strategy"):
-                        ma_desc = f"{ma_short if use_ma else 'N/A'}/{ma_long if use_ma else 'N/A'}"
-                        rsi_desc = f"{rsi_period if use_rsi else 'N/A'}"
-                        strategy_info = {
-                            'description': f"Visual strategy with MA({ma_desc}) and RSI({rsi_desc})",
-                            'type': 'Visual',
-                            'code': generated_code
-                        }
-                        st.session_state.strategies[strategy_name_builder] = strategy_info
-                        st.success(f"✅ Generated strategy saved as '{strategy_name_builder}'!")
-                        st.balloons()
-                else:
-                    st.error("Please enable at least one indicator")
-    
-    # Display current strategies
-    st.subheader("📚 Current Strategies")
-    if st.session_state.strategies:
-        for name, info in st.session_state.strategies.items():
-            with st.expander(f"📊 {name}"):
-                st.write(f"**Description**: {info['description']}")
-                st.write(f"**Type**: {info['type']}")
-                col1, col2 = st.columns([3, 1])
-                with col1:
-                    st.code(info['code'][:200] + "..." if len(info['code']) > 200 else info['code'])
-                with col2:
-                    if st.button(f"Delete", key=f"del_{name}"):
-                        del st.session_state.strategies[name]
-                        st.rerun()
-    else:
-        st.info("No strategies created yet. Use the tabs above to add strategies.")
 
 def show_backtesting_page():
     st.header("🔄 Strategy Backtesting")
@@ -543,13 +386,11 @@ def show_backtesting_page():
     
     # Quick start section
     with st.expander("🚀 Quick Start Guide", expanded=False):
-        st.markdown("""
-1. **Select Strategy**: Choose one or more strategies to test
-2. **Choose Stock**: Enter a stock symbol (e.g., AAPL, MSFT, GOOGL)  
-3. **Set Timeframe**: Pick data interval and date range
-4. **Configure Capital**: Set your starting capital and risk parameters
-5. **Run Test**: Click the backtest button and analyze results
-        """)
+        st.markdown("1. Select Strategy: Choose one or more strategies to test")
+        st.markdown("2. Choose Stock: Enter a stock symbol (e.g., AAPL, MSFT, GOOGL)")
+        st.markdown("3. Set Timeframe: Pick data interval and date range") 
+        st.markdown("4. Configure Capital: Set your starting capital and risk parameters")
+        st.markdown("5. Run Test: Click the backtest button and analyze results")
     
     # Main configuration in organized sections
     st.subheader("⚙️ Backtest Configuration")
@@ -714,13 +555,7 @@ def show_backtesting_page():
     
     # Special note about 15-minute data request
     if timeframe != "minute":
-        st.info("""
-**Note about 15-minute data:** The StockData.org API doesn't support 15-minute intervals directly. 
-For detailed intraday analysis similar to 15-minute charts, consider:
-- Using **1-minute data** for the most recent 7 days for high-frequency strategies
-- Using **1-hour data** for medium-term analysis (up to 180 days)
-- Using **daily data** for long-term backtesting like your 2002-2012 range
-        """)
+        st.info("Note about 15-minute data: The StockData.org API doesn't support 15-minute intervals directly. For detailed intraday analysis similar to 15-minute charts, consider using 1-minute data for recent 7 days, 1-hour data for medium-term analysis (up to 180 days), or daily data for long-term backtesting like your 2002-2012 range.")
     
     # Validate date range
     if start_date >= end_date:
@@ -1089,14 +924,7 @@ def show_export_page():
         
         # Summary
         st.subheader("📝 Export Summary")
-        st.info(f"""
-        **Ready to export:**
-        - Symbol: {selected_symbol}
-        - Timeframe: {results_data['config']['timeframe']}
-        - Data points: {len(results_data['data'])}
-        - Strategies tested: {len(results_data['strategies'])}
-        - Date range: {results_data['config']['start_date']} to {results_data['config']['end_date']}
-        """)
+        st.info(f"Ready to export: Symbol {selected_symbol}, Timeframe {results_data['config']['timeframe']}, {len(results_data['data'])} data points, {len(results_data['strategies'])} strategies tested, Date range {results_data['config']['start_date']} to {results_data['config']['end_date']}")
 
 if __name__ == "__main__":
     main()
