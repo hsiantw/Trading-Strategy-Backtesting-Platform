@@ -319,7 +319,7 @@ def show_strategy_manager_page():
     col1, col2, col3 = st.columns(3)
     
     with col1:
-        if st.button("📊 Add All Strategies", use_container_width=True):
+        if st.button("📊 Add All Strategies", use_container_width=True, key="add_all_filtered_strategies"):
             for name, info in filtered_strategies.items():
                 st.session_state.strategies[name] = info
             st.success(f"Added {len(filtered_strategies)} strategies!")
@@ -367,7 +367,7 @@ def show_strategy_manager_page():
         st.info("📝 **No strategies selected yet.** Choose from the professional strategies above!")
         
         # Quick start suggestion
-        if st.button("📊 Add All Strategies", use_container_width=True):
+        if st.button("📊 Add All Strategies", use_container_width=True, key="add_all_sample_strategies"):
             for name, info in SAMPLE_STRATEGIES.items():
                 st.session_state.strategies[name] = info
             st.success(f"Added all {len(SAMPLE_STRATEGIES)} strategies!")
@@ -444,17 +444,47 @@ def show_backtesting_page():
         timeframe_options = {
             "minute": {
                 "display": "📊 1-Minute (High-frequency, 7 days max)",
-                "description": "Best for day trading, scalping strategies",
+                "description": "Best for scalping and high-frequency trading",
                 "max_days": 7
+            },
+            "5minute": {
+                "display": "🕔 5-Minute (Short-term, 7 days max)",
+                "description": "Good for intraday and scalping strategies",
+                "max_days": 7
+            },
+            "15minute": {
+                "display": "🕐 15-Minute (Intraday, 30 days max)",
+                "description": "Popular for day trading strategies",
+                "max_days": 30
+            },
+            "30minute": {
+                "display": "🕧 30-Minute (Swing, 60 days max)",
+                "description": "Good for short-term swing trading",
+                "max_days": 60
             },
             "hour": {
                 "display": "🕐 1-Hour (Medium-term, 180 days max)",
-                "description": "Good for swing trading strategies",
+                "description": "Excellent for swing trading strategies",
                 "max_days": 180
+            },
+            "4hour": {
+                "display": "🕕 4-Hour (Swing, 365 days max)",
+                "description": "Great for position and swing trading",
+                "max_days": 365
             },
             "day": {
                 "display": "📅 Daily (Long-term, unlimited range)",
-                "description": "Perfect for position trading, trend analysis",
+                "description": "Perfect for position trading and trend analysis",
+                "max_days": None
+            },
+            "week": {
+                "display": "📅 Weekly (Long-term, unlimited range)",
+                "description": "Ideal for long-term trend and position strategies",
+                "max_days": None
+            },
+            "month": {
+                "display": "📅 Monthly (Long-term, unlimited range)",
+                "description": "Best for long-term investment strategies",
                 "max_days": None
             }
         }

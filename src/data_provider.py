@@ -23,23 +23,39 @@ class StockDataProvider:
             symbol: Stock symbol (e.g., 'AAPL')
             start_date: Start date in 'YYYY-MM-DD' format
             end_date: End date in 'YYYY-MM-DD' format
-            interval: Time interval ('minute', 'hour', 'day')
+            interval: Time interval ('minute', '5minute', '15minute', '30minute', 'hour', '4hour', 'day', 'week', 'month')
             
         Returns:
             pandas.DataFrame: OHLCV data
         """
         try:
-            # For daily data, use intraday endpoint with hour interval for better coverage
-            if interval == "day":
-                return self._get_daily_data(symbol, start_date, end_date)
+            # Map new timeframes to API intervals
+            interval_mapping = {
+                "minute": "1m",
+                "5minute": "5m", 
+                "15minute": "15m",
+                "30minute": "30m",
+                "hour": "1h",
+                "4hour": "4h",
+                "day": "1d",
+                "week": "1w",
+                "month": "1M"
+            }
+            
+            # Get the API interval
+            api_interval = interval_mapping.get(interval, interval)
+            
+            # For daily and longer timeframes, use different approach
+            if interval in ["day", "week", "month"]:
+                return self._get_daily_data(symbol, start_date, end_date, api_interval)
             else:
-                return self._get_intraday_data(symbol, start_date, end_date, interval)
+                return self._get_intraday_data(symbol, start_date, end_date, api_interval)
                 
         except Exception as e:
             raise Exception(f"Error fetching data: {str(e)}")
     
-    def _get_daily_data(self, symbol, start_date, end_date):
-        """Get daily aggregated data using hourly intraday data"""
+    def _get_daily_data(self, symbol, start_date, end_date, api_interval="1d"):
+        """Get daily aggregated data using hourly intraday data or direct daily API"""
         try:
             # Use intraday hour data and aggregate to daily
             hourly_data = self._get_intraday_data(symbol, start_date, end_date, "hour")
