@@ -437,7 +437,7 @@ def display_strategies_grid(strategies_dict):
                 st.markdown("📊 **Timeframe:** Flexible - you choose minute, hour, or daily data")
                 
                 # Code preview option
-                if st.checkbox(f"Show strategy code", key=f"code_{strategy_name}"):
+                if st.checkbox(f"Show strategy code", key=f"grid_code_{strategy_name}"):
                     st.code(strategy_info['code'], language='python', line_numbers=True)
             
             with col2:
@@ -447,12 +447,12 @@ def display_strategies_grid(strategies_dict):
                 button_text = "✅ Added" if is_added else "➕ Add Strategy"
                 button_disabled = is_added
                 
-                if st.button(button_text, key=f"add_{strategy_name}", disabled=button_disabled, use_container_width=True):
+                if st.button(button_text, key=f"grid_add_{strategy_name}", disabled=button_disabled, use_container_width=True):
                     st.session_state.strategies[strategy_name] = strategy_info
                     st.success(f"Added {strategy_name}!")
                     st.rerun()
                 
-                if st.button("🔄 Test Now", key=f"test_{strategy_name}", use_container_width=True):
+                if st.button("🔄 Test Now", key=f"grid_test_{strategy_name}", use_container_width=True):
                     # Add strategy and redirect to backtesting
                     st.session_state.strategies[strategy_name] = strategy_info
                     st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
@@ -481,11 +481,11 @@ def display_strategies_grid(strategies_dict):
                     st.code(code_preview, language='python')
                 
                 with col3:
-                    if st.button(f"🗑️ Remove", key=f"remove_{strategy_name}", use_container_width=True):
+                    if st.button(f"🗑️ Remove", key=f"portfolio_remove_{strategy_name}", use_container_width=True):
                         del st.session_state.strategies[strategy_name]
                         st.rerun()
                     
-                    if st.button(f"🔄 Test", key=f"test_portfolio_{strategy_name}", use_container_width=True):
+                    if st.button(f"🔄 Test", key=f"portfolio_test_{strategy_name}", use_container_width=True):
                         st.success(f"Go to Backtesting page to test {strategy_name}")
         
         st.info(f"You have {len(st.session_state.strategies)} strategies ready for backtesting")

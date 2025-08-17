@@ -29,17 +29,17 @@ class StockDataProvider:
             pandas.DataFrame: OHLCV data
         """
         try:
-            # Map timeframes to StockData.org API intervals
+            # Map timeframes to StockData.org API intervals (only supports minute and hour)
             interval_mapping = {
-                "minute": "1min",
-                "5minute": "5min", 
-                "15minute": "15min",
-                "30minute": "30min",
-                "hour": "1hour",
-                "4hour": "4hour",
-                "day": "1day",
-                "week": "1week",
-                "month": "1month"
+                "minute": "minute",
+                "5minute": "minute",  # Use minute data and resample
+                "15minute": "minute", # Use minute data and resample
+                "30minute": "minute", # Use minute data and resample
+                "hour": "hour",
+                "4hour": "hour",      # Use hour data and resample
+                "day": "hour",        # Use hour data and aggregate to daily
+                "week": "hour",       # Use hour data and aggregate to weekly
+                "month": "hour"       # Use hour data and aggregate to monthly
             }
             
             # Get the API interval
@@ -49,7 +49,23 @@ class StockDataProvider:
             if interval in ["day", "week", "month"]:
                 return self._get_daily_data(symbol, start_date, end_date, api_interval)
             else:
-                return self._get_intraday_data(symbol, start_date, end_date, api_interval)
+                # Get raw data and resample if needed
+                raw_data = self._get_intraday_data(symbol, start_date, end_date, api_interval)
+                
+                if raw_data.empty:
+                    return raw_data
+                
+                # Resample if needed for specific intervals
+                if interval == "5minute":
+                    return self._resample_data(raw_data, '5T')
+                elif interval == "15minute":
+                    return self._resample_data(raw_data, '15T')
+                elif interval == "30minute":
+                    return self._resample_data(raw_data, '30T')
+                elif interval == "4hour":
+                    return self._resample_data(raw_data, '4H')
+                else:
+                    return raw_data
                 
         except Exception as e:
             raise Exception(f"Error fetching data: {str(e)}")
@@ -58,7 +74,7 @@ class StockDataProvider:
         """Get daily aggregated data using hourly intraday data or direct daily API"""
         try:
             # Use intraday hour data and aggregate to daily
-            hourly_data = self._get_intraday_data(symbol, start_date, end_date, "1hour")
+            hourly_data = self._get_intraday_data(symbol, start_date, end_date, "hour")
             
             if hourly_data.empty:
                 return pd.DataFrame()
@@ -154,6 +170,26 @@ class StockDataProvider:
                 
         except Exception as e:
             raise Exception(f"Error fetching intraday data: {str(e)}")
+    
+    def _resample_data(self, df, freq):
+        """Resample OHLCV data to specified frequency"""
+        try:
+            if df.empty:
+                return df
+            
+            # Resample the data
+            resampled = df.resample(freq).agg({
+                'open': 'first',
+                'high': 'max',
+                'low': 'min',
+                'close': 'last',
+                'volume': 'sum'
+            }).dropna()
+            
+            return resampled
+            
+        except Exception as e:
+            raise Exception(f"Error resampling data: {str(e)}")
     
     def get_current_quote(self, symbol):
         """
