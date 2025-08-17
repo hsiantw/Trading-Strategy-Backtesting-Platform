@@ -28,17 +28,29 @@ Preferred communication style: Simple, everyday language.
 ### Data Layer
 - **Data Provider Pattern**: Abstracted data provider interface with StockData.org API implementation
 - **Multiple Timeframes**: Support for minute (7 days max), hour (180 days max), and daily data
+- **Custom Date Ranges**: Preset ranges including 2002-2012 (10 years) for long-term backtesting
 - **Data Storage**: In-memory data handling with session state persistence
 - **Data Formats**: OHLCV (Open, High, Low, Close, Volume) time series data structure
 - **Rate Limiting**: Built-in API rate limiting for free tier compliance (100 calls/day)
 - **User API Key Integration**: Pre-configured with user's StockData.org API key
+- **15-minute Data Alternative**: Clear guidance on using daily data for historical analysis
 
 ### Strategy Management
 - **Enhanced Strategy Manager**: User-friendly interface with search/filter capabilities for sample strategies
 - **Visual Strategy Builder**: Drag-and-drop interface for creating strategies using technical indicators
 - **Multiple Timeframe Support**: Minute, hour, and daily data analysis with proper API rate limiting
 - **Code Validation**: Built-in syntax validation and security checks
-- **Sample Strategies**: Pre-built strategy library including moving average crossovers and RSI mean reversion
+- **Comprehensive Strategy Library**: 17 professional trading strategies including:
+  * Moving Average Crossover & Golden Cross
+  * RSI Mean Reversion & Stochastic Oscillator
+  * Bollinger Bands Breakout & MACD Momentum
+  * Support/Resistance Bounce & Breakout Trading
+  * Fibonacci Retracements & Moving Average Pullback
+  * Donchian Channel & Parabolic SAR Trend Following
+  * ADX Trend Strength & EMA Mean Reversion
+  * Pivot Point Reversals & Gap Trading
+  * VWAP Strategy & Breakout Retest Confirmation
+  * Divergence Trading & Multi-Timeframe Analysis
 - **Custom Strategy Support**: User-defined strategy functions with safe execution environment
 - **Strategy Storage**: Session-based strategy management with import/export capabilities
 
