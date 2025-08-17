@@ -251,48 +251,104 @@ def show_strategy_manager_page():
     tab1, tab2, tab3, tab4 = st.tabs(["📄 Sample Strategies", "➕ Create New", "📂 Upload Strategy", "🎯 Strategy Builder"])
     
     with tab1:
-        st.subheader("Ready-to-Use Trading Strategies")
-        st.markdown("Choose from professionally tested strategies to get started quickly.")
+        st.markdown("### 📚 Ready-to-Use Trading Strategies")
+        st.markdown("Professional trading strategies perfect for backtesting from 2002-2012 and beyond:")
         
-        # Filter options
+        # Strategy highlights
+        st.info("""
+        🚀 **Featured Strategies**: All strategies work with daily data for long-term analysis like 2002-2012
+        📊 Each strategy includes proven technical indicators and risk management
+        ⚡ Ready to backtest immediately - no coding required
+        """)
+        
+        # Filter and search options
         col1, col2 = st.columns([2, 1])
         with col1:
             search_term = st.text_input("🔍 Search strategies", placeholder="Enter strategy name or keyword...")
         with col2:
-            strategy_filter = st.selectbox("Filter by type", ["All", "Technical", "Momentum", "Mean Reversion"])
+            # Get all unique types from strategies
+            all_types = list(set([info['type'] for info in SAMPLE_STRATEGIES.values()]))
+            strategy_filter = st.selectbox("Filter by type", ["All"] + sorted(all_types))
         
-        # Display strategies in a more organized way
-        for strategy_name, strategy_info in SAMPLE_STRATEGIES.items():
-            # Apply filters
-            if search_term and search_term.lower() not in strategy_name.lower():
+        # Filter strategies
+        filtered_strategies = {}
+        for name, info in SAMPLE_STRATEGIES.items():
+            # Apply search filter
+            if search_term and search_term.lower() not in name.lower() and search_term.lower() not in info['description'].lower():
                 continue
-            if strategy_filter != "All" and strategy_info['type'] != strategy_filter:
+            # Apply type filter
+            if strategy_filter != "All" and info['type'] != strategy_filter:
                 continue
-                
-            with st.container():
-                st.markdown("---")
+            filtered_strategies[name] = info
+        
+        # Display summary
+        if search_term or strategy_filter != "All":
+            st.success(f"Found {len(filtered_strategies)} strategies matching your criteria")
+        
+        # Display strategies in cards
+        for strategy_name, strategy_info in filtered_strategies.items():
+            with st.expander(f"📈 {strategy_name} ({strategy_info['type']})", expanded=False):
                 col1, col2 = st.columns([3, 1])
                 
                 with col1:
-                    st.subheader(f"📈 {strategy_name}")
-                    st.markdown(f"**{strategy_info['description']}**")
-                    st.markdown(f"🏷️ Type: **{strategy_info['type']}**")
+                    st.markdown(f"**Description:** {strategy_info['description']}")
+                    st.markdown(f"**Category:** {strategy_info['type']}")
                     
-                    # Show code preview
-                    if st.checkbox(f"Show code preview", key=f"preview_{strategy_name}"):
-                        st.code(strategy_info['code'][:300] + "..." if len(strategy_info['code']) > 300 else strategy_info['code'], language='python')
+                    # Show key features based on strategy type
+                    if "Moving Average" in strategy_name:
+                        st.markdown("🎯 **Best for:** Trend following, long-term positions")
+                        st.markdown("📊 **Timeframe:** Works well with daily data (2002-2012)")
+                    elif "RSI" in strategy_name:
+                        st.markdown("🎯 **Best for:** Mean reversion, overbought/oversold signals")  
+                        st.markdown("📊 **Timeframe:** Effective on daily and hourly data")
+                    elif "Bollinger" in strategy_name:
+                        st.markdown("🎯 **Best for:** Volatility breakouts, range trading")
+                        st.markdown("📊 **Timeframe:** Daily and hourly timeframes")
+                    elif "MACD" in strategy_name:
+                        st.markdown("🎯 **Best for:** Momentum and trend changes") 
+                        st.markdown("📊 **Timeframe:** Daily data for reliable signals")
+                    elif "Golden Cross" in strategy_name:
+                        st.markdown("🎯 **Best for:** Long-term trend identification")
+                        st.markdown("📊 **Timeframe:** Perfect for daily data backtesting")
+                    
+                    # Code preview option
+                    if st.checkbox(f"Show strategy code", key=f"code_{strategy_name}"):
+                        st.code(strategy_info['code'], language='python', line_numbers=True)
                 
                 with col2:
-                    st.write("")  # spacing
-                    st.write("")  # spacing
+                    st.markdown("**Quick Actions:**")
+                    
                     is_added = strategy_name in st.session_state.strategies
                     button_text = "✅ Added" if is_added else "➕ Add Strategy"
                     button_disabled = is_added
                     
                     if st.button(button_text, key=f"add_{strategy_name}", disabled=button_disabled, use_container_width=True):
                         st.session_state.strategies[strategy_name] = strategy_info
-                        st.success(f"Added {strategy_name} to your strategies!")
+                        st.success(f"Added {strategy_name}!")
                         st.rerun()
+                    
+                    if st.button("🔄 Test Now", key=f"test_{strategy_name}", use_container_width=True):
+                        # Add strategy and redirect to backtesting
+                        st.session_state.strategies[strategy_name] = strategy_info
+                        st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
+        
+        # Quick actions at the bottom
+        st.markdown("---")
+        st.subheader("🚀 Quick Actions")
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            if st.button("📊 Add All Strategies", use_container_width=True):
+                for name, info in filtered_strategies.items():
+                    st.session_state.strategies[name] = info
+                st.success(f"Added {len(filtered_strategies)} strategies!")
+                st.rerun()
+        
+        with col2:
+            st.metric("Available Strategies", len(SAMPLE_STRATEGIES))
+        
+        with col3:
+            st.metric("Your Strategies", len(st.session_state.strategies))
     
     with tab2:
         st.subheader("Create Your Custom Strategy")
@@ -599,61 +655,145 @@ def show_backtesting_page():
     with col2:
         st.markdown("### ⏰ Timeframe & Data Selection")
         
-        # Timeframe selection with descriptions
+        # Timeframe selection with descriptions and limitations
+        st.markdown("**📊 Data Timeframe Selection**")
+        
         timeframe_options = {
-            "minute": "📊 1-Minute (Intraday, last 7 days max)",
-            "hour": "🕐 1-Hour (Intraday, last 180 days max)", 
-            "day": "📅 Daily (Long-term analysis)"
+            "minute": {
+                "display": "📊 1-Minute (High-frequency, 7 days max)",
+                "description": "Best for day trading, scalping strategies",
+                "max_days": 7
+            },
+            "hour": {
+                "display": "🕐 1-Hour (Medium-term, 180 days max)",
+                "description": "Good for swing trading strategies",
+                "max_days": 180
+            },
+            "day": {
+                "display": "📅 Daily (Long-term, unlimited range)",
+                "description": "Perfect for position trading, trend analysis",
+                "max_days": None
+            }
         }
         
         selected_timeframe_display = st.selectbox(
-            "⏱️ Data Timeframe",
-            list(timeframe_options.values()),
+            "⏱️ Choose Timeframe",
+            [opt["display"] for opt in timeframe_options.values()],
             index=2,  # Default to daily
-            help="Choose the data granularity for your backtest"
+            help="Select data granularity. Note: API has limitations on historical minute/hour data"
         )
         
         # Extract the actual timeframe from display
         timeframe = None
-        for key, display_val in timeframe_options.items():
-            if display_val == selected_timeframe_display:
+        for key, opt in timeframe_options.items():
+            if opt["display"] == selected_timeframe_display:
                 timeframe = key
                 break
         
-        # Dynamic date range based on timeframe
+        # Show timeframe info and limitations
+        if timeframe:
+            timeframe_info = timeframe_options[timeframe]
+            st.info(f"**{timeframe.title()} Data:** {timeframe_info['description']}")
+            if timeframe_info['max_days']:
+                st.warning(f"⚠️ **API Limitation:** Maximum {timeframe_info['max_days']} days of historical data available")
+    
+    # Advanced Date Range Configuration
+    st.markdown("### 📅 Custom Date Range")
+    
+    # Preset date ranges
+    preset_ranges = {
+        "Last 30 Days": (date.today() - timedelta(days=30), date.today() - timedelta(days=1)),
+        "Last 3 Months": (date.today() - timedelta(days=90), date.today() - timedelta(days=1)),
+        "Last Year": (date.today() - timedelta(days=365), date.today() - timedelta(days=1)),
+        "2020-2023 (3 years)": (date(2020, 1, 1), date(2023, 12, 31)),
+        "2002-2012 (10 years)": (date(2002, 1, 1), date(2012, 1, 1)),
+        "Custom Range": None
+    }
+    
+    # Preset selection
+    col_preset, col_custom = st.columns([1, 1])
+    with col_preset:
+        selected_preset = st.selectbox(
+            "🎯 Quick Date Presets",
+            list(preset_ranges.keys()),
+            help="Choose a preset range or select 'Custom Range'"
+        )
+    
+    # Set dates based on selection
+    if selected_preset == "Custom Range":
+        with col_custom:
+            st.markdown("**Custom Date Selection:**")
+        
+        # Dynamic date range based on timeframe and user preference
         today = date.today()
         if timeframe == "minute":
-            max_days = 7
-            default_start = today - timedelta(days=3)
-            st.info("ℹ️ Minute data: Maximum 7 days of history available")
+            max_start_date = today - timedelta(days=7)
+            default_start = today - timedelta(days=1)
         elif timeframe == "hour":
-            max_days = 180
+            max_start_date = today - timedelta(days=180)
             default_start = today - timedelta(days=30)
-            st.info("ℹ️ Hourly data: Maximum 180 days of history available")
         else:  # daily
-            max_days = 365 * 2
-            default_start = today - timedelta(days=365)
-            st.info("ℹ️ Daily data: Long-term historical data available")
+            max_start_date = date(1990, 1, 1)  # Extended historical range
+            default_start = date(2002, 1, 1)  # Default to user's requested range
         
-        # Date inputs with constraints
-        start_date = st.date_input(
-            "📅 Start Date",
-            value=default_start,
-            max_value=today - timedelta(days=1),
-            help=f"Maximum {max_days} days of history for {timeframe} data"
-        )
-        end_date = st.date_input(
-            "📅 End Date",
-            value=today - timedelta(days=1),
-            max_value=today,
-            help="End date for backtesting period"
-        )
+        col_start, col_end = st.columns(2)
+        with col_start:
+            start_date = st.date_input(
+                "📅 Start Date",
+                value=default_start,
+                min_value=max_start_date,
+                max_value=today - timedelta(days=1),
+                help=f"Earliest available: {max_start_date}"
+            )
+        with col_end:
+            end_date = st.date_input(
+                "📅 End Date",
+                value=date(2012, 1, 1) if timeframe == "day" else today - timedelta(days=1),
+                min_value=start_date,
+                max_value=today - timedelta(days=1),
+                help="Must be before today"
+            )
+    else:
+        # Use preset dates
+        start_date, end_date = preset_ranges[selected_preset]
         
-        # Validate date range
-        if start_date >= end_date:
-            st.error("❌ Start date must be before end date")
-        elif (end_date - start_date).days > max_days:
-            st.error(f"❌ Date range too large. Maximum {max_days} days for {timeframe} data")
+        # Validate against timeframe limitations
+        if timeframe == "minute" and (end_date - start_date).days > 7:
+            st.error("⚠️ Selected range exceeds 7-day limit for minute data. Using last 7 days.")
+            end_date = date.today() - timedelta(days=1)
+            start_date = end_date - timedelta(days=6)
+        elif timeframe == "hour" and (end_date - start_date).days > 180:
+            st.error("⚠️ Selected range exceeds 180-day limit for hour data. Using last 180 days.")
+            end_date = date.today() - timedelta(days=1)
+            start_date = end_date - timedelta(days=179)
+    
+    # Display selected range and data expectations
+    st.success(f"📊 **Selected Range:** {start_date} to {end_date} ({(end_date - start_date).days + 1} days)")
+    
+    # Special note about 15-minute data request
+    if timeframe != "minute":
+        st.info("""
+        💡 **Note about 15-minute data:** The StockData.org API doesn't support 15-minute intervals directly. 
+        For detailed intraday analysis similar to 15-minute charts, consider:
+        - Using **1-minute data** for the most recent 7 days for high-frequency strategies
+        - Using **1-hour data** for medium-term analysis (up to 180 days)
+        - Using **daily data** for long-term backtesting like your 2002-2012 range
+        """)
+    
+    # Validate date range
+    if start_date >= end_date:
+        st.error("❌ Start date must be before end date")
+        return
+    
+    # Show estimated data points
+    if timeframe == "minute":
+        estimated_points = (end_date - start_date).days * 1440  # 1440 minutes per day
+    elif timeframe == "hour":
+        estimated_points = (end_date - start_date).days * 24
+    else:
+        estimated_points = (end_date - start_date).days
+    
+    st.caption(f"📈 Estimated data points: ~{estimated_points:,}")
     
     # Capital and Risk Management
     st.markdown("### 💰 Capital & Risk Management")
