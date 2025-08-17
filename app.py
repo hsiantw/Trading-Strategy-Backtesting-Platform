@@ -426,84 +426,45 @@ def show_strategy_manager_page():
             st.info("No strategies match your search in this category")
 
 def display_strategies_grid(strategies_dict):
-    """Display strategies in a clean grid format"""
+    """Display strategies in a simple grid format"""
     for strategy_name, strategy_info in strategies_dict.items():
-        with st.expander(f"📈 {strategy_name}", expanded=False):
-            col1, col2 = st.columns([3, 1])
+        col1, col2 = st.columns([3, 1])
+        
+        with col1:
+            st.markdown(f"**{strategy_name}**")
             
-            with col1:
-                st.markdown(f"**Description:** {strategy_info['description']}")
-                st.markdown(f"**Category:** {strategy_info['type']}")
-                st.markdown("📊 **Timeframe:** Flexible - you choose minute, hour, or daily data")
-                
-                # Code preview option
-                if st.checkbox(f"Show strategy code", key=f"grid_code_{strategy_name}"):
-                    st.code(strategy_info['code'], language='python', line_numbers=True)
+        with col2:
+            is_added = strategy_name in st.session_state.strategies
+            button_text = "✅ Added" if is_added else "➕ Add"
+            button_disabled = is_added
             
-            with col2:
-                st.markdown("**Quick Actions:**")
-                
-                is_added = strategy_name in st.session_state.strategies
-                button_text = "✅ Added" if is_added else "➕ Add Strategy"
-                button_disabled = is_added
-                
-                if st.button(button_text, key=f"grid_add_{strategy_name}", disabled=button_disabled, use_container_width=True):
-                    st.session_state.strategies[strategy_name] = strategy_info
-                    st.success(f"Added {strategy_name}!")
-                    st.rerun()
-                
-                if st.button("🔄 Test Now", key=f"grid_test_{strategy_name}", use_container_width=True):
-                    # Add strategy and redirect to backtesting
-                    st.session_state.strategies[strategy_name] = strategy_info
-                    st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
-    
-    # Add custom strategy section at the end of the page
-    st.markdown("---")
-    st.subheader("✏️ Custom Strategy Development")
-    st.info("Custom strategy development feature coming soon - create your own strategies!")
+            if st.button(button_text, key=f"add_{strategy_name}", disabled=button_disabled, use_container_width=True):
+                st.session_state.strategies[strategy_name] = strategy_info
+                st.success(f"Added {strategy_name}!")
+                st.rerun()
+        
+        st.markdown("---")
     
     # Portfolio management for your added strategies  
     if st.session_state.strategies:
-        # Display your current strategy portfolio
-        for strategy_name, strategy_info in st.session_state.strategies.items():
-            with st.expander(f"✅ {strategy_name} (Added)", expanded=False):
-                col1, col2, col3 = st.columns([2, 2, 1])
-                
-                with col1:
-                    st.markdown(f"**Type:** {strategy_info.get('type', 'N/A')}")
-                    st.markdown(f"**Description:** {strategy_info.get('description', 'No description')}")
-                
-                with col2:
-                    # Show code snippet
-                    code_preview = strategy_info.get('code', '')[:150]
-                    if len(code_preview) < len(strategy_info.get('code', '')):
-                        code_preview += "..."
-                    st.code(code_preview, language='python')
-                
-                with col3:
-                    if st.button(f"🗑️ Remove", key=f"portfolio_remove_{strategy_name}", use_container_width=True):
-                        del st.session_state.strategies[strategy_name]
-                        st.rerun()
-                    
-                    if st.button(f"🔄 Test", key=f"portfolio_test_{strategy_name}", use_container_width=True):
-                        st.success(f"Go to Backtesting page to test {strategy_name}")
+        st.subheader("Your Selected Strategies")
         
-        st.info(f"You have {len(st.session_state.strategies)} strategies ready for backtesting")
+        for strategy_name in list(st.session_state.strategies.keys()):
+            col1, col2 = st.columns([3, 1])
+            
+            with col1:
+                st.markdown(f"✅ **{strategy_name}**")
+            
+            with col2:
+                if st.button("🗑️ Remove", key=f"remove_{strategy_name}", use_container_width=True):
+                    del st.session_state.strategies[strategy_name]
+                    st.rerun()
         
-        # Clear all option
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            if st.button("🗑️ Clear All", use_container_width=True, key="clear_all_strategies"):
-                st.session_state.strategies.clear()
-                st.rerun()
-        with col2:
-            st.metric("Your Strategies", len(st.session_state.strategies))
-        with col3:
-            if st.button("🔄 Go to Backtesting", use_container_width=True, key="go_to_backtesting_button"):
-                st.success("Navigate to the Backtesting page to test your strategies!")
-    
-    else:
-        st.info("No strategies selected yet. Add strategies from the categories above!")
+        st.info(f"{len(st.session_state.strategies)} strategies ready for backtesting")
+        
+        if st.button("🗑️ Clear All", key="clear_all_strategies"):
+            st.session_state.strategies.clear()
+            st.rerun()
 
 def show_backtesting_page():
     st.header("🔄 Strategy Backtesting")
