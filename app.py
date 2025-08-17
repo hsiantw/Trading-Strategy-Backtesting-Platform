@@ -247,189 +247,131 @@ def show_strategy_manager_page():
         sample_count = len([s for s in st.session_state.strategies.values() if s.get('type') != 'Custom'])
         st.metric("Sample Strategies", sample_count)
     
-    # Strategy creation tabs
-    tab1, tab2, tab3, tab4 = st.tabs(["📄 Sample Strategies", "➕ Create New", "📂 Upload Strategy", "🎯 Strategy Builder"])
+    # Main strategy interface
+    st.markdown("### 📚 Trading Strategies")
+    st.markdown("Professional trading strategies for all timeframes and market conditions:")
     
-    with tab1:
-        st.markdown("### 📚 Ready-to-Use Trading Strategies")
-        st.markdown("Professional trading strategies perfect for backtesting from 2002-2012 and beyond:")
+    # Strategy highlights
+    st.info("""
+    🚀 **All Strategies Available**: Choose from 17+ professional trading strategies
+    📊 **Flexible Timeframes**: Each strategy works with minute, hourly, or daily data
+    ⚡ **User Controlled**: You choose the timeframe and date range that works best
+    """)
+    
+    # Filter and search options
+    col1, col2 = st.columns([2, 1])
+    with col1:
+        search_term = st.text_input("🔍 Search strategies", placeholder="Enter strategy name or keyword...")
+    with col2:
+        # Get all unique types from strategies
+        all_types = list(set([info['type'] for info in SAMPLE_STRATEGIES.values()]))
+        strategy_filter = st.selectbox("Filter by type", ["All"] + sorted(all_types))
+    
+    # Filter strategies
+    filtered_strategies = {}
+    for name, info in SAMPLE_STRATEGIES.items():
+        # Apply search filter
+        if search_term and search_term.lower() not in name.lower() and search_term.lower() not in info['description'].lower():
+            continue
+        # Apply type filter
+        if strategy_filter != "All" and info['type'] != strategy_filter:
+            continue
+        filtered_strategies[name] = info
+    
+    # Display summary
+    if search_term or strategy_filter != "All":
+        st.success(f"Found {len(filtered_strategies)} strategies matching your criteria")
+    
+    # Display strategies in cards
+    for strategy_name, strategy_info in filtered_strategies.items():
+        with st.expander(f"📈 {strategy_name} ({strategy_info['type']})", expanded=False):
+            col1, col2 = st.columns([3, 1])
+            
+            with col1:
+                st.markdown(f"**Description:** {strategy_info['description']}")
+                st.markdown(f"**Category:** {strategy_info['type']}")
+                st.markdown("📊 **Timeframe:** Flexible - you choose minute, hour, or daily data")
+                
+                # Code preview option
+                if st.checkbox(f"Show strategy code", key=f"code_{strategy_name}"):
+                    st.code(strategy_info['code'], language='python', line_numbers=True)
+            
+            with col2:
+                st.markdown("**Quick Actions:**")
+                
+                is_added = strategy_name in st.session_state.strategies
+                button_text = "✅ Added" if is_added else "➕ Add Strategy"
+                button_disabled = is_added
+                
+                if st.button(button_text, key=f"add_{strategy_name}", disabled=button_disabled, use_container_width=True):
+                    st.session_state.strategies[strategy_name] = strategy_info
+                    st.success(f"Added {strategy_name}!")
+                    st.rerun()
+                
+                if st.button("🔄 Test Now", key=f"test_{strategy_name}", use_container_width=True):
+                    # Add strategy and redirect to backtesting
+                    st.session_state.strategies[strategy_name] = strategy_info
+                    st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
+    
+    # Quick actions at the bottom
+    st.markdown("---")
+    st.subheader("🚀 Quick Actions")
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        if st.button("📊 Add All Strategies", use_container_width=True):
+            for name, info in filtered_strategies.items():
+                st.session_state.strategies[name] = info
+            st.success(f"Added {len(filtered_strategies)} strategies!")
+            st.rerun()
+    
+    with col2:
+        st.metric("Available Strategies", len(SAMPLE_STRATEGIES))
+    
+    with col3:
+        st.metric("Your Strategies", len(st.session_state.strategies))
+    
+    # Strategy management section
+    st.markdown("---")
+    st.subheader("🗂️ Your Strategy Portfolio")
+    
+    if st.session_state.strategies:
+        # Strategy overview
+        st.markdown(f"**You have {len(st.session_state.strategies)} strategies ready for backtesting:**")
         
-        # Strategy highlights
-        st.info("""
-        🚀 **Featured Strategies**: All strategies work with daily data for long-term analysis like 2002-2012
-        📊 Each strategy includes proven technical indicators and risk management
-        ⚡ Ready to backtest immediately - no coding required
-        """)
-        
-        # Filter and search options
-        col1, col2 = st.columns([2, 1])
-        with col1:
-            search_term = st.text_input("🔍 Search strategies", placeholder="Enter strategy name or keyword...")
-        with col2:
-            # Get all unique types from strategies
-            all_types = list(set([info['type'] for info in SAMPLE_STRATEGIES.values()]))
-            strategy_filter = st.selectbox("Filter by type", ["All"] + sorted(all_types))
-        
-        # Filter strategies
-        filtered_strategies = {}
-        for name, info in SAMPLE_STRATEGIES.items():
-            # Apply search filter
-            if search_term and search_term.lower() not in name.lower() and search_term.lower() not in info['description'].lower():
-                continue
-            # Apply type filter
-            if strategy_filter != "All" and info['type'] != strategy_filter:
-                continue
-            filtered_strategies[name] = info
-        
-        # Display summary
-        if search_term or strategy_filter != "All":
-            st.success(f"Found {len(filtered_strategies)} strategies matching your criteria")
-        
-        # Display strategies in cards
-        for strategy_name, strategy_info in filtered_strategies.items():
-            with st.expander(f"📈 {strategy_name} ({strategy_info['type']})", expanded=False):
-                col1, col2 = st.columns([3, 1])
+        # Display strategies in a nice table format
+        for strategy_name, strategy_info in st.session_state.strategies.items():
+            with st.expander(f"📈 {strategy_name}", expanded=False):
+                col1, col2, col3 = st.columns([2, 2, 1])
                 
                 with col1:
-                    st.markdown(f"**Description:** {strategy_info['description']}")
-                    st.markdown(f"**Category:** {strategy_info['type']}")
-                    
-                    # Show key features based on strategy type
-                    if "Moving Average" in strategy_name:
-                        st.markdown("🎯 **Best for:** Trend following, long-term positions")
-                        st.markdown("📊 **Timeframe:** Works well with daily data (2002-2012)")
-                    elif "RSI" in strategy_name:
-                        st.markdown("🎯 **Best for:** Mean reversion, overbought/oversold signals")  
-                        st.markdown("📊 **Timeframe:** Effective on daily and hourly data")
-                    elif "Bollinger" in strategy_name:
-                        st.markdown("🎯 **Best for:** Volatility breakouts, range trading")
-                        st.markdown("📊 **Timeframe:** Daily and hourly timeframes")
-                    elif "MACD" in strategy_name:
-                        st.markdown("🎯 **Best for:** Momentum and trend changes") 
-                        st.markdown("📊 **Timeframe:** Daily data for reliable signals")
-                    elif "Golden Cross" in strategy_name:
-                        st.markdown("🎯 **Best for:** Long-term trend identification")
-                        st.markdown("📊 **Timeframe:** Perfect for daily data backtesting")
-                    
-                    # Code preview option
-                    if st.checkbox(f"Show strategy code", key=f"code_{strategy_name}"):
-                        st.code(strategy_info['code'], language='python', line_numbers=True)
+                    st.markdown(f"**Type:** {strategy_info.get('type', 'N/A')}")
+                    st.markdown(f"**Description:** {strategy_info.get('description', 'No description')}")
                 
                 with col2:
-                    st.markdown("**Quick Actions:**")
-                    
-                    is_added = strategy_name in st.session_state.strategies
-                    button_text = "✅ Added" if is_added else "➕ Add Strategy"
-                    button_disabled = is_added
-                    
-                    if st.button(button_text, key=f"add_{strategy_name}", disabled=button_disabled, use_container_width=True):
-                        st.session_state.strategies[strategy_name] = strategy_info
-                        st.success(f"Added {strategy_name}!")
+                    # Show code snippet
+                    code_preview = strategy_info.get('code', '')[:200]
+                    if len(code_preview) < len(strategy_info.get('code', '')):
+                        code_preview += "..."
+                    st.code(code_preview, language='python')
+                
+                with col3:
+                    if st.button(f"🗑️ Remove", key=f"remove_{strategy_name}"):
+                        del st.session_state.strategies[strategy_name]
                         st.rerun()
                     
-                    if st.button("🔄 Test Now", key=f"test_{strategy_name}", use_container_width=True):
-                        # Add strategy and redirect to backtesting
-                        st.session_state.strategies[strategy_name] = strategy_info
-                        st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
-        
-        # Quick actions at the bottom
-        st.markdown("---")
-        st.subheader("🚀 Quick Actions")
-        col1, col2, col3 = st.columns(3)
-        
-        with col1:
-            if st.button("📊 Add All Strategies", use_container_width=True):
-                for name, info in filtered_strategies.items():
-                    st.session_state.strategies[name] = info
-                st.success(f"Added {len(filtered_strategies)} strategies!")
-                st.rerun()
-        
-        with col2:
-            st.metric("Available Strategies", len(SAMPLE_STRATEGIES))
-        
-        with col3:
-            st.metric("Your Strategies", len(st.session_state.strategies))
+                    if st.button(f"🔄 Test", key=f"test_portfolio_{strategy_name}"):
+                        st.success(f"Go to Backtesting page to test {strategy_name}")
     
-    with tab2:
-        st.subheader("Create Your Custom Strategy")
-        st.markdown("Build a personalized trading strategy with our guided interface.")
+    else:
+        st.info("📝 **No strategies selected yet.** Choose from the professional strategies above!")
         
-        col1, col2 = st.columns([2, 1])
-        
-        with col1:
-            strategy_name = st.text_input("📝 Strategy Name", placeholder="e.g., My RSI Strategy")
-            strategy_description = st.text_area("📖 Description", placeholder="Describe what your strategy does and when it trades...")
-            
-        with col2:
-            strategy_type = st.selectbox("🏷️ Strategy Type", ["Technical", "Fundamental", "Quantitative", "Hybrid", "Custom"])
-            risk_level = st.selectbox("⚠️ Risk Level", ["Conservative", "Moderate", "Aggressive"])
-            timeframe_pref = st.selectbox("⏰ Preferred Timeframe", ["Minute", "Hour", "Daily", "Any"])
-        
-        # Enhanced code editor with helper sections
-        st.markdown("### 💻 Strategy Code Editor")
-        
-        # Help section
-        with st.expander("💡 Need Help? Click for Templates and Tips"):
-            helper_tab1, helper_tab2, helper_tab3 = st.tabs(["📋 Templates", "📚 Examples", "🔧 Tips"])
-            
-            with helper_tab1:
-                st.markdown("""
-                **Basic Template:**
-                ```python
-                def strategy_function(data):
-                    # Your logic here
-                    data['signal'] = 0  # 1=buy, -1=sell, 0=hold
-                    return data[['signal']]
-                ```
-                
-                **Available Libraries:** pandas, numpy, scipy (for technical analysis)
-                """)
-                
-            with helper_tab2:
-                st.markdown("""
-                **Moving Average Example:**
-                ```python
-                data['sma_fast'] = data['close'].rolling(10).mean()
-                data['sma_slow'] = data['close'].rolling(20).mean()
-                data.loc[data['sma_fast'] > data['sma_slow'], 'signal'] = 1
-                ```
-                """)
-                
-            with helper_tab3:
-                st.markdown("""
-                - Always return a DataFrame with 'signal' column
-                - Use 1 for buy signals, -1 for sell signals, 0 for hold
-                - Test your strategy with different market conditions
-                - Consider using stop-loss and take-profit levels
-                """)
-        
-        st.markdown("**Strategy Code** (Python function):")
-        st.markdown("Your function should accept a DataFrame with OHLCV data and return buy/sell signals")
-        
-        strategy_code = st.text_area(
-            "Python Code",
-            height=300,
-            value="""def strategy_function(data):
-    \"\"\"
-    Custom trading strategy
-    
-    Args:
-        data: DataFrame with columns ['open', 'high', 'low', 'close', 'volume']
-    
-    Returns:
-        DataFrame with 'signal' column (1 for buy, -1 for sell, 0 for hold)
-    \"\"\"
-    import pandas as pd
-    
-    # Example: Simple moving average crossover
-    data['sma_short'] = data['close'].rolling(10).mean()
-    data['sma_long'] = data['close'].rolling(30).mean()
-    
-    data['signal'] = 0
-    data.loc[data['sma_short'] > data['sma_long'], 'signal'] = 1
-    data.loc[data['sma_short'] < data['sma_long'], 'signal'] = -1
-    
-    return data[['signal']]
+        # Quick start suggestion
+        if st.button("📊 Add All Strategies", use_container_width=True):
+            for name, info in SAMPLE_STRATEGIES.items():
+                st.session_state.strategies[name] = info
+            st.success(f"Added all {len(SAMPLE_STRATEGIES)} strategies!")
+            st.rerun()
 """
         )
         
@@ -602,11 +544,11 @@ def show_backtesting_page():
     # Quick start section
     with st.expander("🚀 Quick Start Guide", expanded=False):
         st.markdown("""
-        1. **Select Strategy**: Choose one or more strategies to test
-        2. **Choose Stock**: Enter a stock symbol (e.g., AAPL, MSFT, GOOGL)
-        3. **Set Timeframe**: Pick data interval and date range
-        4. **Configure Capital**: Set your starting capital and risk parameters
-        5. **Run Test**: Click the backtest button and analyze results
+1. **Select Strategy**: Choose one or more strategies to test
+2. **Choose Stock**: Enter a stock symbol (e.g., AAPL, MSFT, GOOGL)  
+3. **Set Timeframe**: Pick data interval and date range
+4. **Configure Capital**: Set your starting capital and risk parameters
+5. **Run Test**: Click the backtest button and analyze results
         """)
     
     # Main configuration in organized sections
@@ -773,11 +715,11 @@ def show_backtesting_page():
     # Special note about 15-minute data request
     if timeframe != "minute":
         st.info("""
-        💡 **Note about 15-minute data:** The StockData.org API doesn't support 15-minute intervals directly. 
-        For detailed intraday analysis similar to 15-minute charts, consider:
-        - Using **1-minute data** for the most recent 7 days for high-frequency strategies
-        - Using **1-hour data** for medium-term analysis (up to 180 days)
-        - Using **daily data** for long-term backtesting like your 2002-2012 range
+**Note about 15-minute data:** The StockData.org API doesn't support 15-minute intervals directly. 
+For detailed intraday analysis similar to 15-minute charts, consider:
+- Using **1-minute data** for the most recent 7 days for high-frequency strategies
+- Using **1-hour data** for medium-term analysis (up to 180 days)
+- Using **daily data** for long-term backtesting like your 2002-2012 range
         """)
     
     # Validate date range
