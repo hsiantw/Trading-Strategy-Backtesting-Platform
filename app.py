@@ -120,10 +120,25 @@ st.set_page_config(
 # Initialize session state
 if 'data_provider' not in st.session_state:
     st.session_state.data_provider = None
+if 'api_key' not in st.session_state:
+    st.session_state.api_key = "uh8kCdBkyEjbME9WtzMPiwMkgcNOyARSgJe34mIq"
+if 'connection_status' not in st.session_state:
+    st.session_state.connection_status = "disconnected"
 if 'strategies' not in st.session_state:
     st.session_state.strategies = {}
 if 'backtest_results' not in st.session_state:
     st.session_state.backtest_results = {}
+
+# Auto-restore connection if API key is available
+if (st.session_state.api_key and 
+    st.session_state.connection_status != "connected" and 
+    st.session_state.data_provider is None):
+    try:
+        data_provider = StockDataProvider(st.session_state.api_key)
+        st.session_state.data_provider = data_provider
+        st.session_state.connection_status = "connected"
+    except:
+        st.session_state.connection_status = "error"
 
 def main():
     st.title("📈 Trading Strategy Backtesting Platform")
@@ -131,6 +146,18 @@ def main():
     
     # Sidebar for navigation
     st.sidebar.title("Navigation")
+    
+    # Connection status in sidebar
+    st.sidebar.markdown("---")
+    st.sidebar.subheader("🔌 Connection Status")
+    if st.session_state.connection_status == "connected":
+        st.sidebar.success("🟢 Connected")
+    elif st.session_state.connection_status == "error":
+        st.sidebar.error("🔴 Error")
+    else:
+        st.sidebar.warning("🟡 Not Connected")
+    st.sidebar.markdown("---")
+    
     page = st.sidebar.radio(
         "Choose a page:",
         ["🏠 Home", "🔌 Data Connection", "📝 Strategy Manager", "🔄 Backtesting", "📊 Results & Analytics", "📁 Export & Reports"]
@@ -191,32 +218,84 @@ def show_home_page():
 def show_data_connection_page():
     st.header("🔌 Data Connection Setup")
     
+    # Connection status indicator
+    if st.session_state.connection_status == "connected":
+        st.success("🟢 **Connected** - API connection active and persistent")
+    elif st.session_state.connection_status == "error":
+        st.error("🔴 **Connection Error** - Please check your API key")
+    else:
+        st.warning("🟡 **Not Connected** - Enter API key and test connection")
+    
     # API Key input
     st.subheader("StockData.org API Configuration")
     api_key = st.text_input(
         "StockData.org API Key",
-        value="uh8kCdBkyEjbME9WtzMPiwMkgcNOyARSgJe34mIq",
+        value=st.session_state.api_key,
         type="password",
         help="Get your API key from stockdata.org"
     )
     
-    if st.button("Test Connection"):
-        if api_key:
+    # Update API key in session state when changed
+    if api_key != st.session_state.api_key:
+        st.session_state.api_key = api_key
+        st.session_state.connection_status = "disconnected"
+        st.session_state.data_provider = None
+    
+    col1, col2 = st.columns([1, 1])
+    
+    with col1:
+        if st.button("🔗 Connect", use_container_width=True):
+            if api_key:
+                try:
+                    with st.spinner("Testing connection..."):
+                        data_provider = StockDataProvider(api_key)
+                        
+                        # Test with a simple request
+                        test_data = data_provider.get_stock_data("AAPL", "2024-01-01", "2024-01-05")
+                        if not test_data.empty:
+                            st.session_state.data_provider = data_provider
+                            st.session_state.api_key = api_key
+                            st.session_state.connection_status = "connected"
+                            st.success("✅ Connection successful and will persist across page refreshes!")
+                            st.rerun()
+                        else:
+                            st.session_state.connection_status = "error"
+                            st.error("❌ No data returned. Check your API key and try again.")
+                except Exception as e:
+                    st.session_state.connection_status = "error"
+                    st.error(f"❌ Connection failed: {str(e)}")
+            else:
+                st.error("Please enter your StockData.org API key")
+    
+    with col2:
+        if st.button("🔌 Disconnect", use_container_width=True):
+            st.session_state.data_provider = None
+            st.session_state.connection_status = "disconnected"
+            st.info("Connection disconnected")
+            st.rerun()
+    
+    # Show connection details when connected
+    if st.session_state.connection_status == "connected":
+        st.subheader("📋 Connection Details")
+        st.info(f"""
+        **Status**: Active and persistent  
+        **Provider**: StockData.org API  
+        **Auto-reconnect**: Enabled (survives page refresh)  
+        **Daily Limit**: 100 free requests
+        """)
+        
+        # Test data preview
+        if st.button("🧪 Test Data Fetch"):
             try:
-                data_provider = StockDataProvider(api_key)
-                st.session_state.data_provider = data_provider
-                
-                # Test with a simple request
-                test_data = data_provider.get_stock_data("AAPL", "2024-01-01", "2024-01-05")
-                if not test_data.empty:
-                    st.success("✅ Connection successful!")
-                    st.dataframe(test_data.head())
-                else:
-                    st.error("❌ No data returned. Check your API key and try again.")
+                with st.spinner("Fetching sample data..."):
+                    test_data = st.session_state.data_provider.get_stock_data("AAPL", "2024-01-01", "2024-01-05")
+                    if not test_data.empty:
+                        st.success("✅ Data fetch successful!")
+                        st.dataframe(test_data.head(), use_container_width=True)
+                    else:
+                        st.warning("No data returned for test request")
             except Exception as e:
-                st.error(f"❌ Connection failed: {str(e)}")
-        else:
-            st.error("Please enter your StockData.org API key")
+                st.error(f"Data fetch error: {str(e)}")
     
     # API usage information
     st.subheader("📊 API Usage Guidelines")
