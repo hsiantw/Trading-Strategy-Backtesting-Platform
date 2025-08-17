@@ -26,13 +26,18 @@ Preferred communication style: Simple, everyday language.
 - **Data Processing**: Pandas-based data manipulation and NumPy for numerical calculations
 
 ### Data Layer
-- **Data Provider Pattern**: Abstracted data provider interface with Polygon API implementation
+- **Data Provider Pattern**: Abstracted data provider interface with StockData.org API implementation
+- **Multiple Timeframes**: Support for minute (7 days max), hour (180 days max), and daily data
 - **Data Storage**: In-memory data handling with session state persistence
 - **Data Formats**: OHLCV (Open, High, Low, Close, Volume) time series data structure
-- **Rate Limiting**: Built-in API rate limiting for free tier compliance
+- **Rate Limiting**: Built-in API rate limiting for free tier compliance (100 calls/day)
+- **User API Key Integration**: Pre-configured with user's StockData.org API key
 
 ### Strategy Management
-- **Code Validation**: AST parsing for syntax validation and security checks
+- **Enhanced Strategy Manager**: User-friendly interface with search/filter capabilities for sample strategies
+- **Visual Strategy Builder**: Drag-and-drop interface for creating strategies using technical indicators
+- **Multiple Timeframe Support**: Minute, hour, and daily data analysis with proper API rate limiting
+- **Code Validation**: Built-in syntax validation and security checks
 - **Sample Strategies**: Pre-built strategy library including moving average crossovers and RSI mean reversion
 - **Custom Strategy Support**: User-defined strategy functions with safe execution environment
 - **Strategy Storage**: Session-based strategy management with import/export capabilities
