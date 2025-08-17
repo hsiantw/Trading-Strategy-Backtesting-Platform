@@ -1745,5 +1745,577 @@ SAMPLE_STRATEGIES = {
     
     return data[['signal']]
 """
-    }
+    },
+    
+    # Candlestick Pattern Strategies
+    
+    "Doji Reversal Pattern": {
+        "description": "Identifies Doji candlestick patterns at key levels for reversal signals",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Doji Reversal Pattern Strategy
+    
+    Identifies Doji candlesticks (open ≈ close) at key support/resistance levels
+    Generates reversal signals when Doji appears after strong moves
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate Doji conditions
+    body_size = abs(data['close'] - data['open'])
+    candle_range = data['high'] - data['low']
+    
+    # Doji: body is very small relative to the range
+    doji_threshold = 0.1  # 10% of candle range
+    is_doji = body_size <= (candle_range * doji_threshold)
+    
+    # Calculate moving averages for trend context
+    data['sma_20'] = data['close'].rolling(window=20).mean()
+    data['sma_50'] = data['close'].rolling(window=50).mean()
+    
+    # Identify strong moves (momentum)
+    price_change_5 = data['close'].pct_change(5)
+    strong_up_move = price_change_5 > 0.05  # 5% up in 5 periods
+    strong_down_move = price_change_5 < -0.05  # 5% down in 5 periods
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Bearish Doji: Doji after strong upward move in uptrend
+    bearish_doji = (is_doji & 
+                   strong_up_move.shift(1) & 
+                   (data['close'] > data['sma_20']))
+    
+    data.loc[bearish_doji, 'signal'] = -1
+    
+    # Bullish Doji: Doji after strong downward move in downtrend
+    bullish_doji = (is_doji & 
+                   strong_down_move.shift(1) & 
+                   (data['close'] < data['sma_20']))
+    
+    data.loc[bullish_doji, 'signal'] = 1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Hammer and Hanging Man": {
+        "description": "Identifies Hammer and Hanging Man candlestick reversal patterns",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Hammer and Hanging Man Pattern Strategy
+    
+    Hammer: Bullish reversal with long lower shadow at support
+    Hanging Man: Bearish reversal with long lower shadow at resistance
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate candlestick components
+    body_size = abs(data['close'] - data['open'])
+    upper_shadow = data['high'] - np.maximum(data['open'], data['close'])
+    lower_shadow = np.minimum(data['open'], data['close']) - data['low']
+    candle_range = data['high'] - data['low']
+    
+    # Hammer/Hanging Man conditions
+    # Long lower shadow (at least 2x body size)
+    long_lower_shadow = lower_shadow >= (2 * body_size)
+    # Small upper shadow (less than half body size)
+    small_upper_shadow = upper_shadow <= (0.5 * body_size)
+    # Small body relative to range
+    small_body = body_size <= (0.3 * candle_range)
+    
+    is_hammer_hanging = long_lower_shadow & small_upper_shadow & small_body
+    
+    # Calculate trend context
+    data['sma_20'] = data['close'].rolling(window=20).mean()
+    price_change_10 = data['close'].pct_change(10)
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Hammer: Bullish reversal after downtrend
+    hammer = (is_hammer_hanging & 
+             (price_change_10 < -0.05) &  # Recent decline
+             (data['close'] < data['sma_20']))  # Below moving average
+    
+    data.loc[hammer, 'signal'] = 1
+    
+    # Hanging Man: Bearish reversal after uptrend
+    hanging_man = (is_hammer_hanging & 
+                  (price_change_10 > 0.05) &  # Recent advance
+                  (data['close'] > data['sma_20']))  # Above moving average
+    
+    data.loc[hanging_man, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Engulfing Pattern": {
+        "description": "Bullish and Bearish Engulfing candlestick pattern recognition",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Engulfing Pattern Strategy
+    
+    Bullish Engulfing: Large white candle engulfs previous black candle
+    Bearish Engulfing: Large black candle engulfs previous white candle
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Determine candle colors
+    is_bullish = data['close'] > data['open']
+    is_bearish = data['close'] < data['open']
+    
+    # Calculate body sizes
+    current_body = abs(data['close'] - data['open'])
+    prev_body = abs(data['close'].shift(1) - data['open'].shift(1))
+    
+    # Engulfing conditions
+    prev_bullish = is_bullish.shift(1)
+    prev_bearish = is_bearish.shift(1)
+    
+    # Bullish Engulfing: Current bullish candle engulfs previous bearish candle
+    bullish_engulfing = (is_bullish & 
+                        prev_bearish & 
+                        (data['open'] < data['close'].shift(1)) & 
+                        (data['close'] > data['open'].shift(1)) &
+                        (current_body > prev_body * 1.1))  # At least 10% larger body
+    
+    # Bearish Engulfing: Current bearish candle engulfs previous bullish candle
+    bearish_engulfing = (is_bearish & 
+                        prev_bullish & 
+                        (data['open'] > data['close'].shift(1)) & 
+                        (data['close'] < data['open'].shift(1)) &
+                        (current_body > prev_body * 1.1))  # At least 10% larger body
+    
+    # Add trend context for better signals
+    data['sma_20'] = data['close'].rolling(window=20).mean()
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Bullish engulfing in downtrend or at support
+    data.loc[bullish_engulfing & (data['close'] < data['sma_20']), 'signal'] = 1
+    
+    # Bearish engulfing in uptrend or at resistance
+    data.loc[bearish_engulfing & (data['close'] > data['sma_20']), 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Morning Star Evening Star": {
+        "description": "Three-candle reversal patterns - Morning Star (bullish) and Evening Star (bearish)",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Morning Star and Evening Star Pattern Strategy
+    
+    Morning Star: 3-candle bullish reversal (down, doji/small, up)
+    Evening Star: 3-candle bearish reversal (up, doji/small, down)
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate candle properties
+    body_size = abs(data['close'] - data['open'])
+    is_bullish = data['close'] > data['open']
+    is_bearish = data['close'] < data['open']
+    
+    # Calculate relative body sizes
+    avg_body = body_size.rolling(window=20).mean()
+    small_body = body_size < (avg_body * 0.5)  # Small body threshold
+    
+    # Morning Star Pattern (Bullish Reversal)
+    # 1st candle: Large bearish
+    # 2nd candle: Small body (star)
+    # 3rd candle: Large bullish
+    first_bearish = is_bearish.shift(2) & (body_size.shift(2) > avg_body.shift(2))
+    second_small = small_body.shift(1)  # Doji or small candle
+    third_bullish = is_bullish & (body_size > avg_body)
+    
+    # Gap conditions for stronger pattern
+    gap_down = data['high'].shift(1) < data['low'].shift(2)  # Gap between 1st and 2nd
+    gap_up = data['low'] > data['high'].shift(1)  # Gap between 2nd and 3rd
+    
+    morning_star = first_bearish & second_small & third_bullish
+    morning_star_strong = morning_star & gap_down & gap_up
+    
+    # Evening Star Pattern (Bearish Reversal)
+    # 1st candle: Large bullish
+    # 2nd candle: Small body (star)
+    # 3rd candle: Large bearish
+    first_bullish = is_bullish.shift(2) & (body_size.shift(2) > avg_body.shift(2))
+    third_bearish = is_bearish & (body_size > avg_body)
+    
+    # Gap conditions
+    gap_up_evening = data['low'].shift(1) > data['high'].shift(2)
+    gap_down_evening = data['high'] < data['low'].shift(1)
+    
+    evening_star = first_bullish & second_small & third_bearish
+    evening_star_strong = evening_star & gap_up_evening & gap_down_evening
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Prioritize strong patterns with gaps
+    data.loc[morning_star_strong, 'signal'] = 1
+    data.loc[morning_star & ~morning_star_strong, 'signal'] = 0.5  # Weaker signal
+    
+    data.loc[evening_star_strong, 'signal'] = -1
+    data.loc[evening_star & ~evening_star_strong, 'signal'] = -0.5  # Weaker signal
+    
+    # Convert weak signals to binary for backtesting
+    data.loc[data['signal'] == 0.5, 'signal'] = 1
+    data.loc[data['signal'] == -0.5, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Head and Shoulders": {
+        "description": "Classic Head and Shoulders reversal pattern recognition",
+        "type": "Chart Pattern",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Head and Shoulders Pattern Strategy
+    
+    Identifies Head and Shoulders reversal patterns using pivot highs/lows
+    Generates signals on neckline breaks
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    def find_pivots(data, window=5):
+        \"\"\"Find pivot highs and lows\"\"\"
+        pivot_highs = data['high'].rolling(window=2*window+1, center=True).max() == data['high']
+        pivot_lows = data['low'].rolling(window=2*window+1, center=True).min() == data['low']
+        return pivot_highs, pivot_lows
+    
+    # Find pivot points
+    pivot_highs, pivot_lows = find_pivots(data, window=3)
+    
+    # Calculate moving averages for trend context
+    data['sma_50'] = data['close'].rolling(window=50).mean()
+    
+    # Simplified Head and Shoulders detection
+    # Look for three consecutive pivot highs where middle is highest
+    high_prices = data['high'].where(pivot_highs)
+    
+    # Rolling window to find potential H&S patterns
+    window_size = 15
+    signals = pd.Series(0, index=data.index)
+    
+    for i in range(window_size, len(data) - window_size):
+        # Get pivot highs in the window
+        window_highs = high_prices.iloc[i-window_size:i+window_size]
+        valid_highs = window_highs.dropna()
+        
+        if len(valid_highs) >= 3:
+            # Sort by index to get chronological order
+            highs_sorted = valid_highs.sort_index()
+            
+            # Check if we have a potential H&S pattern
+            if len(highs_sorted) >= 3:
+                left_shoulder = highs_sorted.iloc[0]
+                head = highs_sorted.iloc[1]
+                right_shoulder = highs_sorted.iloc[2]
+                
+                # Head and Shoulders conditions
+                # Head higher than both shoulders
+                # Shoulders roughly equal (within 2%)
+                if (head > left_shoulder * 1.02 and 
+                    head > right_shoulder * 1.02 and
+                    abs(left_shoulder - right_shoulder) / max(left_shoulder, right_shoulder) < 0.02):
+                    
+                    # Bearish H&S - signal to sell
+                    if data['close'].iloc[i] < data['sma_50'].iloc[i]:
+                        signals.iloc[i] = -1
+    
+    # Inverted Head and Shoulders (bullish)
+    low_prices = data['low'].where(pivot_lows)
+    
+    for i in range(window_size, len(data) - window_size):
+        # Get pivot lows in the window
+        window_lows = low_prices.iloc[i-window_size:i+window_size]
+        valid_lows = window_lows.dropna()
+        
+        if len(valid_lows) >= 3:
+            lows_sorted = valid_lows.sort_index()
+            
+            if len(lows_sorted) >= 3:
+                left_shoulder = lows_sorted.iloc[0]
+                head = lows_sorted.iloc[1]
+                right_shoulder = lows_sorted.iloc[2]
+                
+                # Inverted H&S conditions
+                if (head < left_shoulder * 0.98 and 
+                    head < right_shoulder * 0.98 and
+                    abs(left_shoulder - right_shoulder) / max(left_shoulder, right_shoulder) < 0.02):
+                    
+                    # Bullish inverted H&S - signal to buy
+                    if data['close'].iloc[i] > data['sma_50'].iloc[i]:
+                        signals.iloc[i] = 1
+    
+    data['signal'] = signals
+    return data[['signal']]
+"""
+    },
+    
+    "Double Top Double Bottom": {
+        "description": "Classic double top and double bottom reversal patterns",
+        "type": "Chart Pattern",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Double Top and Double Bottom Pattern Strategy
+    
+    Identifies double top (bearish) and double bottom (bullish) patterns
+    Generates signals on pattern completion
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate pivot points
+    def find_pivots(series, window=5):
+        pivot_highs = series.rolling(window=2*window+1, center=True).max() == series
+        pivot_lows = series.rolling(window=2*window+1, center=True).min() == series
+        return pivot_highs, pivot_lows
+    
+    pivot_highs, pivot_lows = find_pivots(data['high'], window=4)
+    pivot_highs_low, pivot_lows_low = find_pivots(data['low'], window=4)
+    
+    # Get pivot values
+    high_pivots = data['high'].where(pivot_highs).dropna()
+    low_pivots = data['low'].where(pivot_lows_low).dropna()
+    
+    data['signal'] = 0
+    
+    # Double Top Detection
+    for i in range(len(high_pivots) - 1):
+        first_top = high_pivots.iloc[i]
+        
+        # Look for second top within reasonable distance
+        for j in range(i + 1, min(i + 20, len(high_pivots))):  # Look ahead up to 20 pivots
+            second_top = high_pivots.iloc[j]
+            
+            # Double top conditions
+            # Tops should be roughly equal (within 2%)
+            if abs(first_top - second_top) / max(first_top, second_top) < 0.02:
+                
+                # Find the valley between the tops
+                first_idx = high_pivots.index[i]
+                second_idx = high_pivots.index[j]
+                
+                # Valley should be significantly lower (at least 3% below tops)
+                valley_section = data.loc[first_idx:second_idx]
+                valley_low = valley_section['low'].min()
+                
+                if valley_low < min(first_top, second_top) * 0.97:
+                    # Signal bearish when price breaks below valley
+                    valley_break_idx = second_idx + 5  # Look a few bars after second top
+                    if valley_break_idx < len(data):
+                        data.loc[valley_break_idx, 'signal'] = -1
+                break
+    
+    # Double Bottom Detection
+    for i in range(len(low_pivots) - 1):
+        first_bottom = low_pivots.iloc[i]
+        
+        # Look for second bottom within reasonable distance
+        for j in range(i + 1, min(i + 20, len(low_pivots))):
+            second_bottom = low_pivots.iloc[j]
+            
+            # Double bottom conditions
+            if abs(first_bottom - second_bottom) / max(first_bottom, second_bottom) < 0.02:
+                
+                # Find the peak between the bottoms
+                first_idx = low_pivots.index[i]
+                second_idx = low_pivots.index[j]
+                
+                peak_section = data.loc[first_idx:second_idx]
+                peak_high = peak_section['high'].max()
+                
+                if peak_high > max(first_bottom, second_bottom) * 1.03:
+                    # Signal bullish when price breaks above peak
+                    peak_break_idx = second_idx + 5
+                    if peak_break_idx < len(data):
+                        data.loc[peak_break_idx, 'signal'] = 1
+                break
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Triangle Breakout": {
+        "description": "Ascending, Descending, and Symmetrical Triangle breakout patterns",
+        "type": "Chart Pattern",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Triangle Breakout Strategy
+    
+    Identifies triangle patterns and trades breakouts
+    Covers ascending, descending, and symmetrical triangles
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    from scipy import stats
+    
+    def find_triangle_pattern(highs, lows, min_touches=4):
+        \"\"\"Find triangle patterns using linear regression\"\"\"
+        if len(highs) < min_touches or len(lows) < min_touches:
+            return None, None, None
+        
+        # Fit trendlines to highs and lows
+        high_indices = np.arange(len(highs))
+        low_indices = np.arange(len(lows))
+        
+        # Linear regression for trendlines
+        high_slope, high_intercept, high_r, _, _ = stats.linregress(high_indices, highs)
+        low_slope, low_intercept, low_r, _, _ = stats.linregress(low_indices, lows)
+        
+        # Quality check - R-squared should be reasonable
+        if abs(high_r) < 0.7 or abs(low_r) < 0.7:
+            return None, None, None
+        
+        # Determine triangle type
+        if abs(high_slope) < 0.001 and low_slope > 0.001:
+            return "ascending", high_slope, low_slope
+        elif abs(low_slope) < 0.001 and high_slope < -0.001:
+            return "descending", high_slope, low_slope
+        elif high_slope < -0.001 and low_slope > 0.001:
+            return "symmetrical", high_slope, low_slope
+        
+        return None, None, None
+    
+    # Rolling window analysis for triangle detection
+    window_size = 20
+    data['signal'] = 0
+    
+    # Calculate ATR for breakout confirmation
+    data['tr'] = np.maximum(data['high'] - data['low'], 
+                           np.maximum(abs(data['high'] - data['close'].shift(1)),
+                                    abs(data['low'] - data['close'].shift(1))))
+    data['atr'] = data['tr'].rolling(window=14).mean()
+    
+    for i in range(window_size, len(data) - 5):
+        # Get recent highs and lows
+        recent_data = data.iloc[i-window_size:i]
+        
+        # Find pivot points in the window
+        pivot_high_mask = recent_data['high'].rolling(window=3, center=True).max() == recent_data['high']
+        pivot_low_mask = recent_data['low'].rolling(window=3, center=True).min() == recent_data['low']
+        
+        pivot_highs = recent_data['high'][pivot_high_mask].values
+        pivot_lows = recent_data['low'][pivot_low_mask].values
+        
+        # Analyze for triangle pattern
+        triangle_type, high_slope, low_slope = find_triangle_pattern(pivot_highs, pivot_lows)
+        
+        if triangle_type:
+            current_price = data['close'].iloc[i]
+            
+            # Calculate triangle boundaries at current position
+            recent_high = recent_data['high'].max()
+            recent_low = recent_data['low'].min()
+            
+            # Breakout detection
+            next_high = data['high'].iloc[i+1:i+3].max() if i+3 < len(data) else current_price
+            next_low = data['low'].iloc[i+1:i+3].min() if i+3 < len(data) else current_price
+            
+            atr_current = data['atr'].iloc[i]
+            
+            # Breakout signals based on triangle type
+            if triangle_type == "ascending":
+                # Bullish bias - trade upward breakout
+                if next_high > recent_high + (0.5 * atr_current):
+                    data.loc[data.index[i+1], 'signal'] = 1
+            
+            elif triangle_type == "descending":
+                # Bearish bias - trade downward breakout
+                if next_low < recent_low - (0.5 * atr_current):
+                    data.loc[data.index[i+1], 'signal'] = -1
+            
+            elif triangle_type == "symmetrical":
+                # Trade breakout in either direction
+                if next_high > recent_high + (0.5 * atr_current):
+                    data.loc[data.index[i+1], 'signal'] = 1
+                elif next_low < recent_low - (0.5 * atr_current):
+                    data.loc[data.index[i+1], 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Flag and Pennant": {
+        "description": "Flag and Pennant continuation patterns after strong price moves",
+        "type": "Chart Pattern",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Flag and Pennant Pattern Strategy
+    
+    Identifies flag and pennant continuation patterns
+    Trades breakouts in the direction of the prevailing trend
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate price momentum and trend
+    data['price_change_10'] = data['close'].pct_change(10)
+    data['sma_20'] = data['close'].rolling(window=20).mean()
+    data['atr'] = (data['high'] - data['low']).rolling(window=14).mean()
+    
+    # Identify strong price moves (flagpole)
+    strong_up_move = data['price_change_10'] > 0.08  # 8% move up
+    strong_down_move = data['price_change_10'] < -0.08  # 8% move down
+    
+    data['signal'] = 0
+    
+    # Look for consolidation periods after strong moves
+    consolidation_window = 8
+    
+    for i in range(20, len(data) - consolidation_window):
+        current_idx = i
+        
+        # Check for strong move in previous 10 periods
+        recent_strong_up = strong_up_move.iloc[i-10:i].any()
+        recent_strong_down = strong_down_move.iloc[i-10:i].any()
+        
+        if recent_strong_up or recent_strong_down:
+            # Analyze consolidation pattern
+            consolidation_data = data.iloc[i:i+consolidation_window]
+            
+            # Flag pattern: rectangular consolidation
+            high_range = consolidation_data['high'].max() - consolidation_data['high'].min()
+            low_range = consolidation_data['low'].max() - consolidation_data['low'].min()
+            
+            # Price range should be relatively small (less than 3% of recent ATR)
+            atr_current = data['atr'].iloc[i]
+            is_consolidation = (high_range < atr_current * 3) and (low_range < atr_current * 3)
+            
+            if is_consolidation:
+                # Check for breakout after consolidation
+                breakout_idx = i + consolidation_window
+                if breakout_idx < len(data):
+                    
+                    consolidation_high = consolidation_data['high'].max()
+                    consolidation_low = consolidation_data['low'].min()
+                    
+                    breakout_price = data['close'].iloc[breakout_idx]
+                    
+                    # Bull Flag: Strong up move followed by small consolidation, then upward breakout
+                    if recent_strong_up and breakout_price > consolidation_high * 1.01:
+                        data.loc[data.index[breakout_idx], 'signal'] = 1
+                    
+                    # Bear Flag: Strong down move followed by small consolidation, then downward breakout
+                    elif recent_strong_down and breakout_price < consolidation_low * 0.99:
+                        data.loc[data.index[breakout_idx], 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
 }

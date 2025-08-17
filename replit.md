@@ -38,15 +38,15 @@ Preferred communication style: Simple, everyday language.
 - **Connection Management**: Manual connect/disconnect controls with test data fetch functionality
 
 ### Strategy Management
-- **Categorized Strategy Library**: 34+ professional strategies organized into 8 logical categories:
-  * 📊 Technical Indicators: Classic oscillators and moving averages (10 strategies)
+- **Categorized Strategy Library**: 43+ professional strategies organized into 8 logical categories:
+  * 📊 Technical Indicators: Classic oscillators and moving averages (11 strategies)
   * 🚀 Momentum & Trend Following: Trend-following and momentum strategies (7 strategies)  
   * 📈 Breakout Trading: Price breakout and breakdown strategies (6 strategies)
   * 🔄 Mean Reversion: Reversal and mean reversion strategies (5 strategies)
   * 📉 Volatility Based: Volatility expansion/contraction strategies (3 strategies)
-  * 🕯️ Candlestick Patterns: Pattern recognition strategies (5 strategies)
+  * 🕯️ Candlestick Patterns: Pattern recognition strategies (9 strategies)
   * 📊 Volume Analysis: Volume-based trading strategies (5 strategies)
-  * ⚙️ Advanced Strategies: Complex multi-factor strategies (6 strategies)
+  * ⚙️ Advanced Strategies: Complex multi-factor and chart patterns (10 strategies)
 - **Enhanced Strategy Manager**: Category-based organization with search and filter capabilities
 - **Visual Strategy Browser**: Expandable cards showing strategy details, code, and quick actions
 - **Strategy Portfolio Management**: Add, remove, and manage selected strategies for backtesting

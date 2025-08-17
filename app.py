@@ -345,7 +345,8 @@ def show_strategy_manager_page():
         "🕯️ Candlestick Patterns": {
             "description": "Pattern recognition using candlestick formations",
             "strategies": ["Three White Soldiers", "Harami Cross Reversal", "Piercing Pattern",
-                         "Dark Cloud Cover", "Spinning Tops at Key Levels"]
+                         "Dark Cloud Cover", "Spinning Tops at Key Levels", "Doji Reversal Pattern",
+                         "Hammer and Hanging Man", "Engulfing Pattern", "Morning Star Evening Star"]
         },
         "📊 Volume Analysis": {
             "description": "Volume-based trading strategies",
@@ -355,7 +356,8 @@ def show_strategy_manager_page():
         "⚙️ Advanced Strategies": {
             "description": "Complex multi-factor and institutional strategies",
             "strategies": ["Wyckoff Accumulation Strategy", "Ichimoku Multi-Signal Strategy", "Gap Trading Strategy",
-                         "Divergence Trading", "Elliott Wave Analysis", "Harmonic Patterns"]
+                         "Divergence Trading", "Elliott Wave Analysis", "Harmonic Patterns", "Head and Shoulders",
+                         "Double Top Double Bottom", "Triangle Breakout", "Flag and Pennant"]
         }
     }
     
@@ -458,9 +460,7 @@ def display_strategies_grid(strategies_dict):
     # Add custom strategy section at the end of the page
     st.markdown("---")
     st.subheader("✏️ Custom Strategy Development")
-    
-    if st.button("➕ Add Custom Strategy", use_container_width=True):
-        st.info("Custom strategy development feature - Go to Strategy Manager to create your own strategies!")
+    st.info("Custom strategy development feature coming soon - create your own strategies!")
     
     # Portfolio management for your added strategies  
     if st.session_state.strategies:
