@@ -314,56 +314,119 @@ def show_data_connection_page():
 def show_strategy_manager_page():
     st.header("📝 Strategy Manager")
     
+    # Define strategy categories with better organization
+    strategy_categories = {
+        "📊 Technical Indicators": {
+            "description": "Classic technical analysis indicators and oscillators",
+            "strategies": ["Simple Moving Average Crossover", "Golden Cross Strategy", "RSI Mean Reversion", 
+                         "Stochastic Oscillator", "Stochastic Slow", "MACD Momentum", "CCI Mean Reversion", 
+                         "Williams %R Reversal Strategy", "ADX Trend Strength", "EMA Mean Reversion"]
+        },
+        "🚀 Momentum & Trend Following": {
+            "description": "Strategies that follow price momentum and trends",
+            "strategies": ["Supertrend Indicator Strategy", "Hull Moving Average Slope Strategy", 
+                         "Turtle Trading System", "Parabolic SAR Trend Following", "Moving Average Pullback",
+                         "Donchian Channel Breakout", "Multi-Timeframe Analysis"]
+        },
+        "📈 Breakout Trading": {
+            "description": "Strategies that trade price breakouts and breakdowns",
+            "strategies": ["Bollinger Bands Breakout", "Support/Resistance Breakout", "Keltner Channel Breakouts",
+                         "ATR Breakout", "Volatility Contraction Pattern", "High-Low Channel Breakout"]
+        },
+        "🔄 Mean Reversion": {
+            "description": "Strategies that trade price reversals and mean reversion",
+            "strategies": ["Z-Score Bollinger Band Reversal", "Support/Resistance Bounce", 
+                         "Fibonacci Retracement", "Pivot Point Reversals", "ATR Pullback Entry"]
+        },
+        "📉 Volatility Based": {
+            "description": "Strategies based on volatility expansion and contraction",
+            "strategies": ["ATR Breakout", "Volatility Contraction Pattern", "Squeeze Play Strategy"]
+        },
+        "🕯️ Candlestick Patterns": {
+            "description": "Pattern recognition using candlestick formations",
+            "strategies": ["Three White Soldiers", "Harami Cross Reversal", "Piercing Pattern",
+                         "Dark Cloud Cover", "Spinning Tops at Key Levels"]
+        },
+        "📊 Volume Analysis": {
+            "description": "Volume-based trading strategies",
+            "strategies": ["On-Balance Volume Strategy", "Chaikin Money Flow Strategy", "VWAP Strategy",
+                         "Accumulation/Distribution Strategy", "Volume Price Trend"]
+        },
+        "⚙️ Advanced Strategies": {
+            "description": "Complex multi-factor and institutional strategies",
+            "strategies": ["Wyckoff Accumulation Strategy", "Ichimoku Multi-Signal Strategy", "Gap Trading Strategy",
+                         "Divergence Trading", "Elliott Wave Analysis", "Harmonic Patterns"]
+        }
+    }
+    
     # Quick stats
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.metric("Total Strategies", len(st.session_state.strategies))
+        st.metric("Your Strategies", len(st.session_state.strategies))
     with col2:
-        strategy_types = [info['type'] for info in st.session_state.strategies.values()]
-        unique_types = len(set(strategy_types)) if strategy_types else 0
-        st.metric("Strategy Types", unique_types)
+        st.metric("Available Strategies", len(SAMPLE_STRATEGIES))
     with col3:
-        sample_count = len([s for s in st.session_state.strategies.values() if s.get('type') != 'Custom'])
-        st.metric("Sample Strategies", sample_count)
-    
-    # Main strategy interface
-    st.markdown("### 📚 Trading Strategies")
-    st.markdown("Professional trading strategies for all timeframes and market conditions:")
+        st.metric("Strategy Categories", len(strategy_categories))
     
     # Strategy highlights
-    st.info("""
-    🚀 **All Strategies Available**: Choose from 17+ professional trading strategies
-    📊 **Flexible Timeframes**: Each strategy works with minute, hourly, or daily data
-    ⚡ **User Controlled**: You choose the timeframe and date range that works best
-    """)
+    st.info("🚀 **34+ Professional Trading Strategies** organized by category for easy access and selection")
     
     # Filter and search options
     col1, col2 = st.columns([2, 1])
     with col1:
         search_term = st.text_input("🔍 Search strategies", placeholder="Enter strategy name or keyword...")
     with col2:
-        # Get all unique types from strategies
-        all_types = list(set([info['type'] for info in SAMPLE_STRATEGIES.values()]))
-        strategy_filter = st.selectbox("Filter by type", ["All"] + sorted(all_types))
+        category_names = ["All Categories"] + list(strategy_categories.keys())
+        selected_category = st.selectbox("Select Category", category_names)
     
-    # Filter strategies
-    filtered_strategies = {}
-    for name, info in SAMPLE_STRATEGIES.items():
-        # Apply search filter
-        if search_term and search_term.lower() not in name.lower() and search_term.lower() not in info['description'].lower():
-            continue
-        # Apply type filter
-        if strategy_filter != "All" and info['type'] != strategy_filter:
-            continue
-        filtered_strategies[name] = info
+    # Display strategies by category or show filtered results
+    if selected_category == "All Categories":
+        # Show all categories
+        for category_name, category_info in strategy_categories.items():
+            st.markdown(f"## {category_name}")
+            st.markdown(f"*{category_info['description']}*")
+            
+            # Filter strategies in this category
+            category_strategies = {}
+            for strategy_name in category_info['strategies']:
+                if strategy_name in SAMPLE_STRATEGIES:
+                    # Apply search filter
+                    if search_term and search_term.lower() not in strategy_name.lower() and search_term.lower() not in SAMPLE_STRATEGIES[strategy_name]['description'].lower():
+                        continue
+                    category_strategies[strategy_name] = SAMPLE_STRATEGIES[strategy_name]
+            
+            if category_strategies:
+                display_strategies_grid(category_strategies)
+            else:
+                st.info("No strategies match your search in this category")
+            
+            st.markdown("---")
     
-    # Display summary
-    if search_term or strategy_filter != "All":
-        st.success(f"Found {len(filtered_strategies)} strategies matching your criteria")
-    
-    # Display strategies in cards
-    for strategy_name, strategy_info in filtered_strategies.items():
-        with st.expander(f"📈 {strategy_name} ({strategy_info['type']})", expanded=False):
+    else:
+        # Show selected category only
+        category_info = strategy_categories[selected_category]
+        st.markdown(f"## {selected_category}")
+        st.markdown(f"*{category_info['description']}*")
+        
+        # Filter strategies in selected category
+        filtered_strategies = {}
+        for strategy_name in category_info['strategies']:
+            if strategy_name in SAMPLE_STRATEGIES:
+                # Apply search filter
+                if search_term and search_term.lower() not in strategy_name.lower() and search_term.lower() not in SAMPLE_STRATEGIES[strategy_name]['description'].lower():
+                    continue
+                filtered_strategies[strategy_name] = SAMPLE_STRATEGIES[strategy_name]
+        
+        if filtered_strategies:
+            st.success(f"Found {len(filtered_strategies)} strategies in {selected_category}")
+            display_strategies_grid(filtered_strategies)
+        else:
+            st.info("No strategies match your search in this category")
+
+def display_strategies_grid(strategies_dict):
+    """Display strategies in a clean grid format"""
+    for strategy_name, strategy_info in strategies_dict.items():
+        with st.expander(f"📈 {strategy_name}", expanded=False):
             col1, col2 = st.columns([3, 1])
             
             with col1:
@@ -392,35 +455,18 @@ def show_strategy_manager_page():
                     st.session_state.strategies[strategy_name] = strategy_info
                     st.success(f"Added {strategy_name}! Go to Backtesting page to test it.")
     
-    # Quick actions at the bottom
+    # Add custom strategy section at the end of the page
     st.markdown("---")
-    st.subheader("🚀 Quick Actions")
-    col1, col2, col3 = st.columns(3)
+    st.subheader("✏️ Custom Strategy Development")
     
-    with col1:
-        if st.button("📊 Add All Strategies", use_container_width=True, key="add_all_filtered_strategies"):
-            for name, info in filtered_strategies.items():
-                st.session_state.strategies[name] = info
-            st.success(f"Added {len(filtered_strategies)} strategies!")
-            st.rerun()
+    if st.button("➕ Add Custom Strategy", use_container_width=True):
+        st.info("Custom strategy development feature - Go to Strategy Manager to create your own strategies!")
     
-    with col2:
-        st.metric("Available Strategies", len(SAMPLE_STRATEGIES))
-    
-    with col3:
-        st.metric("Your Strategies", len(st.session_state.strategies))
-    
-    # Strategy management section
-    st.markdown("---")
-    st.subheader("🗂️ Your Strategy Portfolio")
-    
+    # Portfolio management for your added strategies  
     if st.session_state.strategies:
-        # Strategy overview
-        st.markdown(f"**You have {len(st.session_state.strategies)} strategies ready for backtesting:**")
-        
-        # Display strategies in a nice table format
+        # Display your current strategy portfolio
         for strategy_name, strategy_info in st.session_state.strategies.items():
-            with st.expander(f"📈 {strategy_name}", expanded=False):
+            with st.expander(f"✅ {strategy_name} (Added)", expanded=False):
                 col1, col2, col3 = st.columns([2, 2, 1])
                 
                 with col1:
@@ -429,28 +475,35 @@ def show_strategy_manager_page():
                 
                 with col2:
                     # Show code snippet
-                    code_preview = strategy_info.get('code', '')[:200]
+                    code_preview = strategy_info.get('code', '')[:150]
                     if len(code_preview) < len(strategy_info.get('code', '')):
                         code_preview += "..."
                     st.code(code_preview, language='python')
                 
                 with col3:
-                    if st.button(f"🗑️ Remove", key=f"remove_{strategy_name}"):
+                    if st.button(f"🗑️ Remove", key=f"remove_{strategy_name}", use_container_width=True):
                         del st.session_state.strategies[strategy_name]
                         st.rerun()
                     
-                    if st.button(f"🔄 Test", key=f"test_portfolio_{strategy_name}"):
+                    if st.button(f"🔄 Test", key=f"test_portfolio_{strategy_name}", use_container_width=True):
                         st.success(f"Go to Backtesting page to test {strategy_name}")
+        
+        st.info(f"You have {len(st.session_state.strategies)} strategies ready for backtesting")
+        
+        # Clear all option
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            if st.button("🗑️ Clear All", use_container_width=True, key="clear_all_strategies"):
+                st.session_state.strategies.clear()
+                st.rerun()
+        with col2:
+            st.metric("Your Strategies", len(st.session_state.strategies))
+        with col3:
+            if st.button("🔄 Go to Backtesting", use_container_width=True):
+                st.success("Navigate to the Backtesting page to test your strategies!")
     
     else:
-        st.info("📝 **No strategies selected yet.** Choose from the professional strategies above!")
-        
-        # Quick start suggestion
-        if st.button("📊 Add All Strategies", use_container_width=True, key="add_all_sample_strategies"):
-            for name, info in SAMPLE_STRATEGIES.items():
-                st.session_state.strategies[name] = info
-            st.success(f"Added all {len(SAMPLE_STRATEGIES)} strategies!")
-            st.rerun()
+        st.info("No strategies selected yet. Add strategies from the categories above!")
 
 def show_backtesting_page():
     st.header("🔄 Strategy Backtesting")

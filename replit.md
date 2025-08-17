@@ -27,32 +27,33 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Layer
 - **Data Provider Pattern**: Abstracted data provider interface with StockData.org API implementation
+- **Persistent Data Connection**: Auto-reconnect functionality that survives page refresh and navigation
+- **Connection Status Indicators**: Visual status indicators in sidebar and data connection page
 - **Multiple Timeframes**: Support for minute (7 days max), hour (180 days max), and daily data
 - **Custom Date Ranges**: Preset ranges including 2002-2012 (10 years) for long-term backtesting
 - **Data Storage**: In-memory data handling with session state persistence
 - **Data Formats**: OHLCV (Open, High, Low, Close, Volume) time series data structure
 - **Rate Limiting**: Built-in API rate limiting for free tier compliance (100 calls/day)
 - **User API Key Integration**: Pre-configured with user's StockData.org API key
-- **15-minute Data Alternative**: Clear guidance on using daily data for historical analysis
+- **Connection Management**: Manual connect/disconnect controls with test data fetch functionality
 
 ### Strategy Management
-- **Enhanced Strategy Manager**: User-friendly interface with search/filter capabilities for sample strategies
-- **Visual Strategy Builder**: Drag-and-drop interface for creating strategies using technical indicators
-- **Multiple Timeframe Support**: Minute, hour, and daily data analysis with proper API rate limiting
+- **Categorized Strategy Library**: 34+ professional strategies organized into 8 logical categories:
+  * 📊 Technical Indicators: Classic oscillators and moving averages (10 strategies)
+  * 🚀 Momentum & Trend Following: Trend-following and momentum strategies (7 strategies)  
+  * 📈 Breakout Trading: Price breakout and breakdown strategies (6 strategies)
+  * 🔄 Mean Reversion: Reversal and mean reversion strategies (5 strategies)
+  * 📉 Volatility Based: Volatility expansion/contraction strategies (3 strategies)
+  * 🕯️ Candlestick Patterns: Pattern recognition strategies (5 strategies)
+  * 📊 Volume Analysis: Volume-based trading strategies (5 strategies)
+  * ⚙️ Advanced Strategies: Complex multi-factor strategies (6 strategies)
+- **Enhanced Strategy Manager**: Category-based organization with search and filter capabilities
+- **Visual Strategy Browser**: Expandable cards showing strategy details, code, and quick actions
+- **Strategy Portfolio Management**: Add, remove, and manage selected strategies for backtesting
+- **Multiple Timeframe Support**: All strategies work with minute, hour, and daily data
 - **Code Validation**: Built-in syntax validation and security checks
-- **Comprehensive Strategy Library**: 17 professional trading strategies including:
-  * Moving Average Crossover & Golden Cross
-  * RSI Mean Reversion & Stochastic Oscillator
-  * Bollinger Bands Breakout & MACD Momentum
-  * Support/Resistance Bounce & Breakout Trading
-  * Fibonacci Retracements & Moving Average Pullback
-  * Donchian Channel & Parabolic SAR Trend Following
-  * ADX Trend Strength & EMA Mean Reversion
-  * Pivot Point Reversals & Gap Trading
-  * VWAP Strategy & Breakout Retest Confirmation
-  * Divergence Trading & Multi-Timeframe Analysis
 - **Custom Strategy Support**: User-defined strategy functions with safe execution environment
-- **Strategy Storage**: Session-based strategy management with import/export capabilities
+- **Strategy Storage**: Session-based strategy management with persistent portfolio
 
 ### Security Model
 - **Code Sandboxing**: Restricted execution environment preventing dangerous operations
