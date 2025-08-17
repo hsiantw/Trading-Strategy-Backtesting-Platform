@@ -1273,6 +1273,65 @@ SAMPLE_STRATEGIES = {
 """
     },
     
+    "Stochastic Slow": {
+        "description": "Stochastic Slow oscillator strategy for momentum and reversal signals",
+        "type": "Momentum",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Stochastic Slow Strategy
+    
+    Uses %K and %D lines of Stochastic Slow oscillator
+    Buy when %K crosses above %D in oversold territory
+    Sell when %K crosses below %D in overbought territory
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    def stochastic_slow(data, k_period=14, d_period=3):
+        # Calculate %K (Fast Stochastic)
+        lowest_low = data['low'].rolling(window=k_period).min()
+        highest_high = data['high'].rolling(window=k_period).max()
+        k_fast = 100 * (data['close'] - lowest_low) / (highest_high - lowest_low)
+        
+        # Slow Stochastic %K is the moving average of Fast %K
+        k_slow = k_fast.rolling(window=d_period).mean()
+        
+        # Slow Stochastic %D is the moving average of Slow %K
+        d_slow = k_slow.rolling(window=d_period).mean()
+        
+        return k_slow, d_slow
+    
+    data['stoch_k'], data['stoch_d'] = stochastic_slow(data)
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: %K crosses above %D in oversold territory (< 20)
+    k_cross_above_d = (data['stoch_k'] > data['stoch_d']) & (data['stoch_k'].shift(1) <= data['stoch_d'].shift(1))
+    oversold_territory = data['stoch_k'] < 20
+    bullish_cross = k_cross_above_d & oversold_territory
+    
+    data.loc[bullish_cross, 'signal'] = 1
+    
+    # Sell signal: %K crosses below %D in overbought territory (> 80)
+    k_cross_below_d = (data['stoch_k'] < data['stoch_d']) & (data['stoch_k'].shift(1) >= data['stoch_d'].shift(1))
+    overbought_territory = data['stoch_k'] > 80
+    bearish_cross = k_cross_below_d & overbought_territory
+    
+    data.loc[bearish_cross, 'signal'] = -1
+    
+    # Alternative signals: Exit when leaving extreme zones
+    exit_oversold = (data['stoch_k'] > 20) & (data['stoch_k'].shift(1) <= 20) & (data['stoch_k'] > data['stoch_d'])
+    exit_overbought = (data['stoch_k'] < 80) & (data['stoch_k'].shift(1) >= 80) & (data['stoch_k'] < data['stoch_d'])
+    
+    # Uncomment these for more sensitive exits:
+    # data.loc[exit_overbought, 'signal'] = -1
+    # data.loc[exit_oversold, 'signal'] = 1
+    
+    return data[['signal']]
+"""
+    },
+    
     # Volatility-Based Strategies
     
     "ATR Breakout": {
