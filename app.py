@@ -499,7 +499,7 @@ def display_strategies_grid(strategies_dict):
         with col2:
             st.metric("Your Strategies", len(st.session_state.strategies))
         with col3:
-            if st.button("🔄 Go to Backtesting", use_container_width=True):
+            if st.button("🔄 Go to Backtesting", use_container_width=True, key="go_to_backtesting_button"):
                 st.success("Navigate to the Backtesting page to test your strategies!")
     
     else:
