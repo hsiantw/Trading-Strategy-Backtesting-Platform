@@ -9,7 +9,7 @@ import json
 import io
 
 # Import custom modules
-from src.data_provider import PolygonDataProvider
+from src.data_provider import StockDataProvider
 from src.strategy_engine import StrategyEngine
 from src.backtester import Backtester
 from src.metrics import PerformanceMetrics
@@ -65,7 +65,7 @@ def show_home_page():
     with col1:
         st.subheader("🎯 Features")
         st.markdown("""
-        - **Real Market Data**: Connect to Polygon API for accurate historical data
+        - **Real Market Data**: Connect to StockData.org API for accurate historical data
         - **Custom Strategies**: Upload and configure your own trading strategies
         - **Comprehensive Analysis**: Calculate returns, Sharpe ratio, max drawdown, and more
         - **Interactive Charts**: Visualize strategy performance vs benchmarks
@@ -76,7 +76,7 @@ def show_home_page():
     with col2:
         st.subheader("📋 Getting Started")
         st.markdown("""
-        1. **Data Connection**: Set up your Polygon API key
+        1. **Data Connection**: Set up your StockData.org API key
         2. **Strategy Manager**: Create or upload trading strategies
         3. **Backtesting**: Configure and run backtests
         4. **Results**: Analyze performance metrics
@@ -85,10 +85,10 @@ def show_home_page():
     
     st.subheader("💰 Data Cost Information")
     st.info("""
-    **Polygon API Pricing** (as of 2025):
-    - **Free Tier**: 5 API calls per minute, delayed data
-    - **Basic Plan**: $99/month, real-time data, higher limits
-    - **Professional**: $399/month, advanced features
+    **StockData.org API Pricing** (as of 2025):
+    - **Free Tier**: 100 API calls per day, US stock data
+    - **Standard Plan**: Real-time data, higher limits, historical intraday data
+    - **Premium Plans**: Advanced features and unlimited calls
     
     For comparison with other providers:
     - Bloomberg Terminal: ~$27,660/year
@@ -100,18 +100,18 @@ def show_data_connection_page():
     st.header("🔌 Data Connection Setup")
     
     # API Key input
-    st.subheader("Polygon API Configuration")
+    st.subheader("StockData.org API Configuration")
     api_key = st.text_input(
-        "Polygon API Key",
-        value=os.getenv("POLYGON_API_KEY", ""),
+        "StockData.org API Key",
+        value="uh8kCdBkyEjbME9WtzMPiwMkgcNOyARSgJe34mIq",
         type="password",
-        help="Get your API key from polygon.io"
+        help="Get your API key from stockdata.org"
     )
     
     if st.button("Test Connection"):
         if api_key:
             try:
-                data_provider = PolygonDataProvider(api_key)
+                data_provider = StockDataProvider(api_key)
                 st.session_state.data_provider = data_provider
                 
                 # Test with a simple request
@@ -124,7 +124,7 @@ def show_data_connection_page():
             except Exception as e:
                 st.error(f"❌ Connection failed: {str(e)}")
         else:
-            st.error("Please enter your Polygon API key")
+            st.error("Please enter your StockData.org API key")
     
     # API usage information
     st.subheader("📊 API Usage Guidelines")
@@ -137,7 +137,7 @@ def show_data_connection_page():
     - Cache frequently used data
     - Use appropriate time ranges
     - Batch requests when possible
-    - Monitor your usage in the Polygon dashboard
+    - Monitor your usage in the StockData.org dashboard
     """)
 
 def show_strategy_manager_page():
