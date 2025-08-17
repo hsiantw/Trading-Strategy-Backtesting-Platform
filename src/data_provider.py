@@ -29,17 +29,17 @@ class StockDataProvider:
             pandas.DataFrame: OHLCV data
         """
         try:
-            # Map new timeframes to API intervals
+            # Map timeframes to StockData.org API intervals
             interval_mapping = {
-                "minute": "1m",
-                "5minute": "5m", 
-                "15minute": "15m",
-                "30minute": "30m",
-                "hour": "1h",
-                "4hour": "4h",
-                "day": "1d",
-                "week": "1w",
-                "month": "1M"
+                "minute": "1min",
+                "5minute": "5min", 
+                "15minute": "15min",
+                "30minute": "30min",
+                "hour": "1hour",
+                "4hour": "4hour",
+                "day": "1day",
+                "week": "1week",
+                "month": "1month"
             }
             
             # Get the API interval
@@ -58,7 +58,7 @@ class StockDataProvider:
         """Get daily aggregated data using hourly intraday data or direct daily API"""
         try:
             # Use intraday hour data and aggregate to daily
-            hourly_data = self._get_intraday_data(symbol, start_date, end_date, "hour")
+            hourly_data = self._get_intraday_data(symbol, start_date, end_date, "1hour")
             
             if hourly_data.empty:
                 return pd.DataFrame()
