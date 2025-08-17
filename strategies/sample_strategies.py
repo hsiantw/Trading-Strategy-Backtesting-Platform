@@ -951,5 +951,740 @@ SAMPLE_STRATEGIES = {
     
     return data[['signal']]
 """
+    },
+    
+    # Momentum / Trend-Following Strategies
+    
+    "Supertrend Indicator Strategy": {
+        "description": "Advanced trend-following using Supertrend indicator with ATR bands",
+        "type": "Momentum",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Supertrend Indicator Strategy
+    
+    Uses Average True Range (ATR) to create dynamic support/resistance levels
+    Buy when price is above Supertrend line, sell when below
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate True Range and ATR
+    data['prev_close'] = data['close'].shift(1)
+    data['tr1'] = data['high'] - data['low']
+    data['tr2'] = abs(data['high'] - data['prev_close'])
+    data['tr3'] = abs(data['low'] - data['prev_close'])
+    data['tr'] = data[['tr1', 'tr2', 'tr3']].max(axis=1)
+    data['atr'] = data['tr'].rolling(window=10).mean()
+    
+    # Calculate Supertrend
+    factor = 3.0
+    data['hl2'] = (data['high'] + data['low']) / 2
+    data['upper_band'] = data['hl2'] + (factor * data['atr'])
+    data['lower_band'] = data['hl2'] - (factor * data['atr'])
+    
+    # Calculate final Supertrend
+    data['supertrend'] = 0.0
+    data['trend_direction'] = 1
+    
+    for i in range(1, len(data)):
+        if data['close'].iloc[i] <= data['upper_band'].iloc[i-1]:
+            data.loc[data.index[i], 'supertrend'] = data['upper_band'].iloc[i]
+            data.loc[data.index[i], 'trend_direction'] = -1
+        elif data['close'].iloc[i] >= data['lower_band'].iloc[i-1]:
+            data.loc[data.index[i], 'supertrend'] = data['lower_band'].iloc[i]
+            data.loc[data.index[i], 'trend_direction'] = 1
+        else:
+            data.loc[data.index[i], 'supertrend'] = data['supertrend'].iloc[i-1]
+            data.loc[data.index[i], 'trend_direction'] = data['trend_direction'].iloc[i-1]
+    
+    # Generate signals
+    data['signal'] = 0
+    trend_change = data['trend_direction'].diff()
+    data.loc[trend_change == 2, 'signal'] = 1  # Trend changed to bullish
+    data.loc[trend_change == -2, 'signal'] = -1  # Trend changed to bearish
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Hull Moving Average Slope Strategy": {
+        "description": "Uses Hull Moving Average slope changes for trend detection",
+        "type": "Momentum", 
+        "code": """def strategy_function(data):
+    \"\"\"
+    Hull Moving Average Slope Strategy
+    
+    Uses Hull MA slope to identify trend changes
+    Buy when HMA slope turns positive, sell when negative
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    def hull_ma(series, period):
+        wma1 = series.rolling(window=period//2).apply(lambda x: np.sum(x * np.arange(1, len(x)+1)) / np.sum(np.arange(1, len(x)+1)))
+        wma2 = series.rolling(window=period).apply(lambda x: np.sum(x * np.arange(1, len(x)+1)) / np.sum(np.arange(1, len(x)+1)))
+        hull_raw = 2 * wma1 - wma2
+        hull_period = int(np.sqrt(period))
+        hull = hull_raw.rolling(window=hull_period).apply(lambda x: np.sum(x * np.arange(1, len(x)+1)) / np.sum(np.arange(1, len(x)+1)))
+        return hull
+    
+    data['hma'] = hull_ma(data['close'], 21)
+    data['hma_slope'] = data['hma'].diff()
+    data['hma_slope_smooth'] = data['hma_slope'].rolling(window=3).mean()
+    
+    # Generate signals
+    data['signal'] = 0
+    slope_positive = (data['hma_slope_smooth'] > 0) & (data['hma_slope_smooth'].shift(1) <= 0)
+    slope_negative = (data['hma_slope_smooth'] < 0) & (data['hma_slope_smooth'].shift(1) >= 0)
+    
+    data.loc[slope_positive, 'signal'] = 1
+    data.loc[slope_negative, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Keltner Channel Breakouts": {
+        "description": "Trades breakouts above/below Keltner Channel bands",
+        "type": "Momentum",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Keltner Channel Breakouts Strategy
+    
+    Buy on breakouts above upper Keltner band
+    Sell on breakdowns below lower Keltner band
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate EMA and ATR
+    period = 20
+    data['ema'] = data['close'].ewm(span=period).mean()
+    
+    data['prev_close'] = data['close'].shift(1)
+    data['tr1'] = data['high'] - data['low']
+    data['tr2'] = abs(data['high'] - data['prev_close'])
+    data['tr3'] = abs(data['low'] - data['prev_close'])
+    data['tr'] = data[['tr1', 'tr2', 'tr3']].max(axis=1)
+    data['atr'] = data['tr'].rolling(window=period).mean()
+    
+    # Calculate Keltner Channels
+    multiplier = 2.0
+    data['upper_channel'] = data['ema'] + (multiplier * data['atr'])
+    data['lower_channel'] = data['ema'] - (multiplier * data['atr'])
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Breakout signals
+    upper_breakout = (data['close'] > data['upper_channel']) & (data['close'].shift(1) <= data['upper_channel'].shift(1))
+    lower_breakdown = (data['close'] < data['lower_channel']) & (data['close'].shift(1) >= data['lower_channel'].shift(1))
+    
+    data.loc[upper_breakout, 'signal'] = 1
+    data.loc[lower_breakdown, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Turtle Trading System": {
+        "description": "Classic Turtle Trading system with Donchian breakouts and position sizing",
+        "type": "Momentum",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Turtle Trading System
+    
+    Entry: 20-period Donchian Channel breakout
+    Exit: 10-period Donchian Channel breakout in opposite direction
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate Donchian Channels
+    entry_period = 20
+    exit_period = 10
+    
+    data['high_20'] = data['high'].rolling(window=entry_period).max()
+    data['low_20'] = data['low'].rolling(window=entry_period).min()
+    data['high_10'] = data['high'].rolling(window=exit_period).max()
+    data['low_10'] = data['low'].rolling(window=exit_period).min()
+    
+    # Calculate ATR for risk management
+    data['prev_close'] = data['close'].shift(1)
+    data['tr1'] = data['high'] - data['low']
+    data['tr2'] = abs(data['high'] - data['prev_close'])
+    data['tr3'] = abs(data['low'] - data['prev_close'])
+    data['tr'] = data[['tr1', 'tr2', 'tr3']].max(axis=1)
+    data['atr'] = data['tr'].rolling(window=20).mean()
+    
+    # Generate signals
+    data['signal'] = 0
+    data['position'] = 0
+    
+    for i in range(1, len(data)):
+        prev_pos = data['position'].iloc[i-1]
+        
+        # Entry signals
+        if prev_pos == 0:  # No position
+            if data['close'].iloc[i] > data['high_20'].iloc[i-1]:
+                data.loc[data.index[i], 'signal'] = 1
+                data.loc[data.index[i], 'position'] = 1
+            elif data['close'].iloc[i] < data['low_20'].iloc[i-1]:
+                data.loc[data.index[i], 'signal'] = -1
+                data.loc[data.index[i], 'position'] = -1
+        
+        # Exit signals
+        elif prev_pos == 1:  # Long position
+            if data['close'].iloc[i] < data['low_10'].iloc[i-1]:
+                data.loc[data.index[i], 'signal'] = -1
+                data.loc[data.index[i], 'position'] = 0
+            else:
+                data.loc[data.index[i], 'position'] = 1
+                
+        elif prev_pos == -1:  # Short position
+            if data['close'].iloc[i] > data['high_10'].iloc[i-1]:
+                data.loc[data.index[i], 'signal'] = 1
+                data.loc[data.index[i], 'position'] = 0
+            else:
+                data.loc[data.index[i], 'position'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    # Mean Reversion Strategies
+    
+    "Z-Score Bollinger Band Reversal": {
+        "description": "Uses Z-score with Bollinger Bands for mean reversion entries",
+        "type": "Mean Reversion",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Z-Score Bollinger Band Reversal Strategy
+    
+    Combines Z-score analysis with Bollinger Bands for precise reversal entries
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    period = 20
+    std_mult = 2.0
+    
+    # Calculate Bollinger Bands
+    data['sma'] = data['close'].rolling(window=period).mean()
+    data['std'] = data['close'].rolling(window=period).std()
+    data['upper_bb'] = data['sma'] + (std_mult * data['std'])
+    data['lower_bb'] = data['sma'] - (std_mult * data['std'])
+    
+    # Calculate Z-score
+    data['z_score'] = (data['close'] - data['sma']) / data['std']
+    
+    # Calculate price momentum
+    data['roc'] = data['close'].pct_change(5) * 100
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: Z-score < -2 and price bouncing from lower BB
+    oversold = data['z_score'] < -2
+    touching_lower = data['close'] <= data['lower_bb']
+    bouncing = data['close'] > data['close'].shift(1)
+    
+    data.loc[oversold & touching_lower & bouncing, 'signal'] = 1
+    
+    # Sell signal: Z-score > 2 and price rejecting from upper BB
+    overbought = data['z_score'] > 2
+    touching_upper = data['close'] >= data['upper_bb']
+    rejecting = data['close'] < data['close'].shift(1)
+    
+    data.loc[overbought & touching_upper & rejecting, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "CCI Mean Reversion": {
+        "description": "Commodity Channel Index mean reversion strategy",
+        "type": "Mean Reversion",
+        "code": """def strategy_function(data):
+    \"\"\"
+    CCI (Commodity Channel Index) Mean Reversion Strategy
+    
+    Buy when CCI < -100 (oversold), sell when CCI > 100 (overbought)
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    def calculate_cci(data, period=20):
+        tp = (data['high'] + data['low'] + data['close']) / 3
+        sma_tp = tp.rolling(window=period).mean()
+        mad = tp.rolling(window=period).apply(lambda x: np.mean(np.abs(x - np.mean(x))))
+        cci = (tp - sma_tp) / (0.015 * mad)
+        return cci
+    
+    data['cci'] = calculate_cci(data)
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: CCI crosses above -100 from below
+    oversold_recovery = (data['cci'] > -100) & (data['cci'].shift(1) <= -100)
+    data.loc[oversold_recovery, 'signal'] = 1
+    
+    # Sell signal: CCI crosses below 100 from above
+    overbought_decline = (data['cci'] < 100) & (data['cci'].shift(1) >= 100)
+    data.loc[overbought_decline, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Williams %R Reversal Strategy": {
+        "description": "Uses Williams %R oscillator for reversal trading",
+        "type": "Mean Reversion",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Williams %R Reversal Strategy
+    
+    Buy when Williams %R rises from oversold (-80), sell when falls from overbought (-20)
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    def williams_r(data, period=14):
+        highest_high = data['high'].rolling(window=period).max()
+        lowest_low = data['low'].rolling(window=period).min()
+        wr = ((highest_high - data['close']) / (highest_high - lowest_low)) * -100
+        return wr
+    
+    data['williams_r'] = williams_r(data)
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: Williams %R crosses above -80 (leaving oversold)
+    leaving_oversold = (data['williams_r'] > -80) & (data['williams_r'].shift(1) <= -80)
+    data.loc[leaving_oversold, 'signal'] = 1
+    
+    # Sell signal: Williams %R crosses below -20 (leaving overbought)
+    leaving_overbought = (data['williams_r'] < -20) & (data['williams_r'].shift(1) >= -20)
+    data.loc[leaving_overbought, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    # Volatility-Based Strategies
+    
+    "ATR Breakout": {
+        "description": "Trades breakouts based on Average True Range expansion",
+        "type": "Volatility",
+        "code": """def strategy_function(data):
+    \"\"\"
+    ATR (Average True Range) Breakout Strategy
+    
+    Trades breakouts when price moves beyond ATR-based bands
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate ATR
+    data['prev_close'] = data['close'].shift(1)
+    data['tr1'] = data['high'] - data['low']
+    data['tr2'] = abs(data['high'] - data['prev_close'])
+    data['tr3'] = abs(data['low'] - data['prev_close'])
+    data['tr'] = data[['tr1', 'tr2', 'tr3']].max(axis=1)
+    data['atr'] = data['tr'].rolling(window=14).mean()
+    
+    # Calculate breakout levels
+    data['sma_20'] = data['close'].rolling(window=20).mean()
+    multiplier = 1.5
+    data['upper_breakout'] = data['sma_20'] + (multiplier * data['atr'])
+    data['lower_breakout'] = data['sma_20'] - (multiplier * data['atr'])
+    
+    # Volatility filter
+    data['atr_ratio'] = data['atr'] / data['atr'].rolling(window=50).mean()
+    high_volatility = data['atr_ratio'] > 1.2
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Breakout signals with volatility confirmation
+    upper_break = (data['close'] > data['upper_breakout']) & high_volatility
+    lower_break = (data['close'] < data['lower_breakout']) & high_volatility
+    
+    data.loc[upper_break, 'signal'] = 1
+    data.loc[lower_break, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Volatility Contraction Pattern": {
+        "description": "Identifies and trades volatility contraction patterns (VCP)",
+        "type": "Volatility",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Volatility Contraction Pattern (VCP) Strategy
+    
+    Identifies periods of decreasing volatility before expansion breakouts
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate ATR and volatility metrics
+    data['prev_close'] = data['close'].shift(1)
+    data['tr1'] = data['high'] - data['low']
+    data['tr2'] = abs(data['high'] - data['prev_close'])
+    data['tr3'] = abs(data['low'] - data['prev_close'])
+    data['tr'] = data[['tr1', 'tr2', 'tr3']].max(axis=1)
+    data['atr'] = data['tr'].rolling(window=14).mean()
+    
+    # Calculate volatility contraction
+    data['atr_ma'] = data['atr'].rolling(window=50).mean()
+    data['vol_ratio'] = data['atr'] / data['atr_ma']
+    
+    # Identify contraction periods
+    data['vol_contracting'] = data['vol_ratio'] < 0.7
+    data['contraction_length'] = 0
+    
+    # Count consecutive contraction days
+    for i in range(1, len(data)):
+        if data['vol_contracting'].iloc[i]:
+            data.loc[data.index[i], 'contraction_length'] = data['contraction_length'].iloc[i-1] + 1
+        else:
+            data.loc[data.index[i], 'contraction_length'] = 0
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: End of contraction period with breakout
+    contraction_end = (data['contraction_length'] >= 10) & (~data['vol_contracting'])
+    price_breakout = data['close'] > data['close'].rolling(window=20).max().shift(1)
+    
+    data.loc[contraction_end & price_breakout, 'signal'] = 1
+    
+    return data[['signal']]
+"""
+    },
+    
+    # Candlestick Pattern Strategies
+    
+    "Three White Soldiers": {
+        "description": "Identifies Three White Soldiers bullish reversal pattern",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Three White Soldiers / Three Black Crows Strategy
+    
+    Identifies powerful reversal candlestick patterns
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate candle properties
+    data['body_size'] = abs(data['close'] - data['open'])
+    data['upper_shadow'] = data['high'] - np.maximum(data['open'], data['close'])
+    data['lower_shadow'] = np.minimum(data['open'], data['close']) - data['low']
+    data['is_bullish'] = data['close'] > data['open']
+    data['is_bearish'] = data['close'] < data['open']
+    
+    # Calculate average body size for reference
+    data['avg_body'] = data['body_size'].rolling(window=20).mean()
+    data['large_body'] = data['body_size'] > data['avg_body'] * 1.5
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Three White Soldiers pattern
+    for i in range(2, len(data)):
+        # Check for three consecutive bullish candles
+        bullish_1 = data['is_bullish'].iloc[i-2] and data['large_body'].iloc[i-2]
+        bullish_2 = data['is_bullish'].iloc[i-1] and data['large_body'].iloc[i-1]
+        bullish_3 = data['is_bullish'].iloc[i] and data['large_body'].iloc[i]
+        
+        # Each candle should close higher than the previous
+        ascending = (data['close'].iloc[i-1] > data['close'].iloc[i-2] and 
+                    data['close'].iloc[i] > data['close'].iloc[i-1])
+        
+        # Small shadows (strong momentum)
+        small_shadows_1 = (data['upper_shadow'].iloc[i-2] < data['body_size'].iloc[i-2] * 0.3 and
+                          data['lower_shadow'].iloc[i-2] < data['body_size'].iloc[i-2] * 0.3)
+        small_shadows_2 = (data['upper_shadow'].iloc[i-1] < data['body_size'].iloc[i-1] * 0.3 and
+                          data['lower_shadow'].iloc[i-1] < data['body_size'].iloc[i-1] * 0.3)
+        small_shadows_3 = (data['upper_shadow'].iloc[i] < data['body_size'].iloc[i] * 0.3 and
+                          data['lower_shadow'].iloc[i] < data['body_size'].iloc[i] * 0.3)
+        
+        if (bullish_1 and bullish_2 and bullish_3 and ascending and 
+            small_shadows_1 and small_shadows_2 and small_shadows_3):
+            data.loc[data.index[i], 'signal'] = 1
+        
+        # Three Black Crows pattern
+        bearish_1 = data['is_bearish'].iloc[i-2] and data['large_body'].iloc[i-2]
+        bearish_2 = data['is_bearish'].iloc[i-1] and data['large_body'].iloc[i-1]
+        bearish_3 = data['is_bearish'].iloc[i] and data['large_body'].iloc[i]
+        
+        # Each candle should close lower than the previous
+        descending = (data['close'].iloc[i-1] < data['close'].iloc[i-2] and 
+                     data['close'].iloc[i] < data['close'].iloc[i-1])
+        
+        if (bearish_1 and bearish_2 and bearish_3 and descending and 
+            small_shadows_1 and small_shadows_2 and small_shadows_3):
+            data.loc[data.index[i], 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Harami Cross Reversal": {
+        "description": "Identifies Harami Cross candlestick reversal patterns",
+        "type": "Candlestick",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Harami Cross Reversal Strategy
+    
+    Identifies Harami Cross patterns indicating potential reversals
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate candle properties
+    data['body_size'] = abs(data['close'] - data['open'])
+    data['is_doji'] = data['body_size'] < (data['high'] - data['low']) * 0.1
+    data['is_bullish'] = data['close'] > data['open']
+    data['is_bearish'] = data['close'] < data['open']
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    for i in range(1, len(data)):
+        prev_candle = i - 1
+        curr_candle = i
+        
+        # Bullish Harami Cross
+        prev_bearish_large = (data['is_bearish'].iloc[prev_candle] and 
+                             data['body_size'].iloc[prev_candle] > data['body_size'].rolling(20).mean().iloc[prev_candle])
+        curr_doji_inside = (data['is_doji'].iloc[curr_candle] and
+                           data['high'].iloc[curr_candle] < data['high'].iloc[prev_candle] and
+                           data['low'].iloc[curr_candle] > data['low'].iloc[prev_candle])
+        
+        if prev_bearish_large and curr_doji_inside:
+            data.loc[data.index[curr_candle], 'signal'] = 1
+        
+        # Bearish Harami Cross
+        prev_bullish_large = (data['is_bullish'].iloc[prev_candle] and 
+                             data['body_size'].iloc[prev_candle] > data['body_size'].rolling(20).mean().iloc[prev_candle])
+        
+        if prev_bullish_large and curr_doji_inside:
+            data.loc[data.index[curr_candle], 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    # Volume & Market Microstructure Strategies
+    
+    "On-Balance Volume Strategy": {
+        "description": "Uses On-Balance Volume (OBV) for trend confirmation",
+        "type": "Volume",
+        "code": """def strategy_function(data):
+    \"\"\"
+    On-Balance Volume (OBV) Confirmation Strategy
+    
+    Uses OBV divergence and trend confirmation for signals
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate On-Balance Volume
+    data['obv'] = 0.0
+    data.loc[data['close'] > data['close'].shift(1), 'obv'] = data['volume']
+    data.loc[data['close'] < data['close'].shift(1), 'obv'] = -data['volume']
+    data['obv'] = data['obv'].cumsum()
+    
+    # Calculate OBV moving averages
+    data['obv_sma_10'] = data['obv'].rolling(window=10).mean()
+    data['obv_sma_30'] = data['obv'].rolling(window=30).mean()
+    
+    # Price moving averages
+    data['price_sma_10'] = data['close'].rolling(window=10).mean()
+    data['price_sma_30'] = data['close'].rolling(window=30).mean()
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Bullish signal: Price above MA and OBV confirms
+    price_bullish = data['price_sma_10'] > data['price_sma_30']
+    obv_bullish = data['obv_sma_10'] > data['obv_sma_30']
+    obv_cross_up = (data['obv_sma_10'] > data['obv_sma_30']) & (data['obv_sma_10'].shift(1) <= data['obv_sma_30'].shift(1))
+    
+    data.loc[price_bullish & obv_cross_up, 'signal'] = 1
+    
+    # Bearish signal: Price below MA and OBV confirms
+    price_bearish = data['price_sma_10'] < data['price_sma_30']
+    obv_cross_down = (data['obv_sma_10'] < data['obv_sma_30']) & (data['obv_sma_10'].shift(1) >= data['obv_sma_30'].shift(1))
+    
+    data.loc[price_bearish & obv_cross_down, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Chaikin Money Flow Strategy": {
+        "description": "Uses Chaikin Money Flow for volume-price analysis",
+        "type": "Volume",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Chaikin Money Flow Strategy
+    
+    Uses CMF to identify accumulation and distribution phases
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate Money Flow Multiplier
+    data['mf_multiplier'] = ((data['close'] - data['low']) - (data['high'] - data['close'])) / (data['high'] - data['low'])
+    data['mf_multiplier'].fillna(0, inplace=True)
+    
+    # Calculate Money Flow Volume
+    data['mf_volume'] = data['mf_multiplier'] * data['volume']
+    
+    # Calculate Chaikin Money Flow (20-period)
+    period = 20
+    data['cmf'] = data['mf_volume'].rolling(window=period).sum() / data['volume'].rolling(window=period).sum()
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Buy signal: CMF crosses above 0 (accumulation)
+    cmf_bullish = (data['cmf'] > 0) & (data['cmf'].shift(1) <= 0)
+    strong_accumulation = data['cmf'] > 0.1
+    
+    data.loc[cmf_bullish & strong_accumulation, 'signal'] = 1
+    
+    # Sell signal: CMF crosses below 0 (distribution)
+    cmf_bearish = (data['cmf'] < 0) & (data['cmf'].shift(1) >= 0)
+    strong_distribution = data['cmf'] < -0.1
+    
+    data.loc[cmf_bearish & strong_distribution, 'signal'] = -1
+    
+    return data[['signal']]
+"""
+    },
+    
+    # Advanced / Hybrid Strategies
+    
+    "Wyckoff Accumulation Strategy": {
+        "description": "Identifies Wyckoff accumulation phases for long entries",
+        "type": "Advanced",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Wyckoff Accumulation Strategy
+    
+    Identifies accumulation phases based on Wyckoff methodology
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate volume and price metrics
+    data['volume_ma'] = data['volume'].rolling(window=20).mean()
+    data['high_volume'] = data['volume'] > data['volume_ma'] * 1.5
+    data['price_range'] = data['high'] - data['low']
+    data['avg_range'] = data['price_range'].rolling(window=20).mean()
+    
+    # Identify potential accumulation zones
+    data['narrow_range'] = data['price_range'] < data['avg_range'] * 0.7
+    data['support_level'] = data['low'].rolling(window=50, center=True).min()
+    data['near_support'] = abs(data['close'] - data['support_level']) < data['avg_range']
+    
+    # Volume analysis
+    data['volume_dry_up'] = data['volume'] < data['volume_ma'] * 0.8
+    data['volume_climax'] = data['volume'] > data['volume_ma'] * 2.0
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    # Look for sign of strength (SOS) after accumulation
+    for i in range(50, len(data)):
+        # Check for accumulation phase in past 30 days
+        recent_data = data.iloc[i-30:i]
+        accumulation_signs = (
+            recent_data['narrow_range'].sum() > 15 and  # Many narrow range days
+            recent_data['volume_dry_up'].sum() > 10 and  # Volume drying up
+            recent_data['near_support'].sum() > 20  # Price holding near support
+        )
+        
+        # Sign of strength: breakout with volume
+        current_breakout = (data['close'].iloc[i] > data['close'].iloc[i-30:i].max() and
+                           data['volume'].iloc[i] > data['volume_ma'].iloc[i] * 1.3)
+        
+        if accumulation_signs and current_breakout:
+            data.loc[data.index[i], 'signal'] = 1
+    
+    return data[['signal']]
+"""
+    },
+    
+    "Ichimoku Multi-Signal Strategy": {
+        "description": "Comprehensive Ichimoku strategy using cloud, TK cross, and Chikou span",
+        "type": "Advanced",
+        "code": """def strategy_function(data):
+    \"\"\"
+    Ichimoku Kinko Hyo Multi-Signal Strategy
+    
+    Uses all Ichimoku components for comprehensive trend analysis
+    \"\"\"
+    import pandas as pd
+    import numpy as np
+    
+    # Calculate Ichimoku components
+    high_9 = data['high'].rolling(window=9).max()
+    low_9 = data['low'].rolling(window=9).min()
+    data['tenkan_sen'] = (high_9 + low_9) / 2
+    
+    high_26 = data['high'].rolling(window=26).max()
+    low_26 = data['low'].rolling(window=26).min()
+    data['kijun_sen'] = (high_26 + low_26) / 2
+    
+    data['senkou_span_a'] = ((data['tenkan_sen'] + data['kijun_sen']) / 2).shift(26)
+    
+    high_52 = data['high'].rolling(window=52).max()
+    low_52 = data['low'].rolling(window=52).min()
+    data['senkou_span_b'] = ((high_52 + low_52) / 2).shift(26)
+    
+    data['chikou_span'] = data['close'].shift(-26)
+    
+    # Generate signals
+    data['signal'] = 0
+    
+    for i in range(26, len(data) - 26):
+        # Signal 1: Tenkan-Kijun cross
+        tk_bullish_cross = (data['tenkan_sen'].iloc[i] > data['kijun_sen'].iloc[i] and
+                           data['tenkan_sen'].iloc[i-1] <= data['kijun_sen'].iloc[i-1])
+        
+        # Signal 2: Price above cloud
+        cloud_top = max(data['senkou_span_a'].iloc[i], data['senkou_span_b'].iloc[i])
+        cloud_bottom = min(data['senkou_span_a'].iloc[i], data['senkou_span_b'].iloc[i])
+        price_above_cloud = data['close'].iloc[i] > cloud_top
+        
+        # Signal 3: Chikou span clear of price
+        chikou_clear = (data['chikou_span'].iloc[i] > data['close'].iloc[i] and
+                       data['chikou_span'].iloc[i] > max(data['high'].iloc[i-26:i]))
+        
+        # Combined bullish signal
+        if tk_bullish_cross and price_above_cloud and chikou_clear:
+            data.loc[data.index[i], 'signal'] = 1
+        
+        # Bearish signals
+        tk_bearish_cross = (data['tenkan_sen'].iloc[i] < data['kijun_sen'].iloc[i] and
+                           data['tenkan_sen'].iloc[i-1] >= data['kijun_sen'].iloc[i-1])
+        price_below_cloud = data['close'].iloc[i] < cloud_bottom
+        chikou_blocked = (data['chikou_span'].iloc[i] < data['close'].iloc[i] and
+                         data['chikou_span'].iloc[i] < min(data['low'].iloc[i-26:i]))
+        
+        if tk_bearish_cross and price_below_cloud and chikou_blocked:
+            data.loc[data.index[i], 'signal'] = -1
+    
+    return data[['signal']]
+"""
     }
 }
