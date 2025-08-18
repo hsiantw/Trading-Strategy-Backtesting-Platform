@@ -793,12 +793,12 @@ def show_backtesting_page():
             try:
                 with st.spinner(f"🔄 Fetching {timeframe} data for {symbol} and running backtests..."):
                     # Show progress
-                    progress_bar = st.progress(0)
+                    progress_bar = st.progress(0.0)
                     status_text = st.empty()
                     
                     # Step 1: Fetch data
                     status_text.text("📊 Fetching market data...")
-                    progress_bar.progress(25)
+                    progress_bar.progress(0.25)
                     
                     data = st.session_state.data_provider.get_stock_data(
                         symbol, 
@@ -815,13 +815,13 @@ def show_backtesting_page():
                     
                     # Step 2: Validate data
                     status_text.text(f"✅ Fetched {len(data)} data points")
-                    progress_bar.progress(50)
+                    progress_bar.progress(0.5)
                     
                     # Step 3: Run backtests
                     results = {}
                     for i, strategy_name in enumerate(selected_strategies):
                         status_text.text(f"🧠 Testing strategy: {strategy_name}")
-                        progress_bar.progress(50 + (40 * (i + 1) / len(selected_strategies)))
+                        progress_bar.progress(0.5 + (0.4 * (i + 1) / len(selected_strategies)))
                         
                         strategy_code = st.session_state.strategies[strategy_name]['code']
                         
@@ -847,7 +847,7 @@ def show_backtesting_page():
                     
                     # Step 4: Complete
                     status_text.text("📈 Generating results...")
-                    progress_bar.progress(100)
+                    progress_bar.progress(1.0)
                     
                     # Store results in session state
                     st.session_state.backtest_results = results
